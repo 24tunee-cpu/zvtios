@@ -3,23 +3,41 @@
  */
 (function () {
   const PRIMARY_TABS = [
-    { id: 'dashboard', label: 'Panel', icon: '📊' },
-    { id: 'create', label: 'Teklif', icon: '📝' },
-    { id: 'history', label: 'Geçmiş', icon: '🗂' },
-    { id: 'schedule', label: 'Takvim', icon: '📅' },
+    { id: 'dashboard', label: 'Panel', icon: 'panel' },
+    { id: 'create', label: 'Teklif', icon: 'teklif' },
+    { id: 'history', label: 'Geçmiş', icon: 'gecmis' },
+    { id: 'schedule', label: 'Takvim', icon: 'takvim' },
   ];
 
   const MORE_TABS = [
-    { id: 'profit', label: 'Kâr', icon: '💰' },
-    { id: 'workers', label: 'Ekip', icon: '👷' },
-    { id: 'customers', label: 'CRM', icon: '👥' },
-    { id: 'settings', label: 'Ayar', icon: '⚙️' },
+    { id: 'profit', label: 'Kâr', icon: 'kar' },
+    { id: 'workers', label: 'Ekip', icon: 'ekip' },
+    { id: 'customers', label: 'CRM', icon: 'crm' },
+    { id: 'settings', label: 'Ayarlar', icon: 'ayar' },
   ];
 
   const ALL_TAB_IDS = new Set([
     ...PRIMARY_TABS.map((t) => t.id),
     ...MORE_TABS.map((t) => t.id),
   ]);
+
+  /** iOS tab bar tarzı çizgi ikonlar (SF Symbol hissi) */
+  const NAV_ICONS = {
+    panel: '<path d="M4.5 4.5h6.5v6.5H4.5zM14 4.5h6.5v4H14zM14 11.5h6.5v9H14zM4.5 14h6.5v6.5H4.5z"/>',
+    teklif: '<path d="M7 3.5h8.5L20.5 9v12.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M15 3.5V9h5.5"/><path d="M9 13h8M9 17h6"/>',
+    gecmis: '<path d="M5 7.5h15.5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-13z"/><path d="M9 5.5V4a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v1.5"/><path d="M9.5 13.5h6M9.5 17h4"/>',
+    takvim: '<path d="M5 7.5h15.5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-13z"/><path d="M5 11h15.5M9 4.5v4M16.5 4.5v4"/><path d="M9 15h.01M13 15h.01M17 15h.01M9 18.5h.01M13 18.5h.01"/>',
+    kar: '<path d="M4.5 18.5l5-6 3.5 3.5 7.5-9"/><path d="M15.5 7h5v5"/>',
+    ekip: '<path d="M16.5 19.5v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4.5 18v1.5"/><circle cx="10.5" cy="8" r="3"/><path d="M20.5 19.5v-1.2a2.8 2.8 0 0 0-2.1-2.7"/><path d="M16.2 5.2a3 3 0 0 1 0 5.6"/>',
+    crm: '<path d="M17.5 19.5v-1.5a3.5 3.5 0 0 0-3.5-3.5H8A3.5 3.5 0 0 0 4.5 18v1.5"/><circle cx="11" cy="8" r="3"/><path d="M20 8.5v5M17.5 11H22.5"/>',
+    ayar: '<circle cx="12.5" cy="12.5" r="3"/><path d="M12.5 4.5v2.2M12.5 18.3v2.2M4.5 12.5h2.2M18.3 12.5h2.2M6.8 6.8l1.6 1.6M18.2 18.2l-1.6-1.6M6.8 18.2l1.6-1.6M18.2 6.8l-1.6 1.6"/>',
+    more: '<circle cx="6.5" cy="12.5" r="1.6"/><circle cx="12.5" cy="12.5" r="1.6"/><circle cx="18.5" cy="12.5" r="1.6"/>',
+  };
+
+  function navIconSvg(name) {
+    const body = NAV_ICONS[name] || NAV_ICONS.more;
+    return `<svg class="mobile-nav-svg" viewBox="0 0 25 25" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+  }
 
   function $(sel, root) {
     return (root || document).querySelector(sel);
@@ -158,12 +176,12 @@
       PRIMARY_TABS.map(
         (t) =>
           `<button type="button" class="mobile-nav-btn${t.id === 'dashboard' ? ' active' : ''}" data-tab="${t.id}">
-            <span class="mobile-nav-icon">${t.icon}</span>
+            <span class="mobile-nav-icon" aria-hidden="true">${navIconSvg(t.icon)}</span>
             <span class="mobile-nav-label">${t.label}</span>
           </button>`
       ).join('') +
       `<button type="button" class="mobile-nav-btn" data-tab="more" aria-haspopup="dialog" aria-controls="mobileMoreSheet" aria-expanded="false">
-        <span class="mobile-nav-icon">⋯</span>
+        <span class="mobile-nav-icon" aria-hidden="true">${navIconSvg('more')}</span>
         <span class="mobile-nav-label">Daha</span>
       </button>`;
 
@@ -198,7 +216,7 @@
           ${MORE_TABS.map(
             (t) =>
               `<button type="button" class="mobile-more-item" data-tab="${t.id}">
-                <span class="mobile-nav-icon">${t.icon}</span>
+                <span class="mobile-nav-icon" aria-hidden="true">${navIconSvg(t.icon)}</span>
                 <span>${t.label}</span>
               </button>`
           ).join('')}
