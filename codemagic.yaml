@@ -57,13 +57,15 @@ workflows:
           if echo "$CERTIFICATE_PRIVATE_KEYS" | grep -q "BEGIN.*PRIVATE KEY"; then
             printf '%s\n' "$CERTIFICATE_PRIVATE_KEYS" > "$KEY_FILE"
           else
-            echo "$CERTIFICATE_PRIVATE_KEYS" | base64 --decode > "$KEY_FILE"
+            echo "$CERTIFICATE_PRIVATE_KEYS" | tr -d '\r\n ' | base64 --decode > "$KEY_FILE"
           fi
           echo "Private key file ready ($(wc -c < "$KEY_FILE") bytes)"
+          # CLI @file: / @Env: bekler; ham path kabul etmez
+          export CERTIFICATE_PRIVATE_KEYS="$(cat "$KEY_FILE")"
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
             --create \
-            --certificate-key=@"$KEY_FILE"
+            --certificate-key=@Env:CERTIFICATE_PRIVATE_KEYS
       - name: Add certificates to keychain
         script: |
           keychain add-certificates
