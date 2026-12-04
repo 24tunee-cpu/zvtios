@@ -47,9 +47,23 @@ workflows:
           keychain initialize
       - name: Fetch / create signing files
         script: |
+          set -e
+          if [ -z "${CERTIFICATE_PRIVATE_KEYS:-}" ]; then
+            echo "ERROR: CERTIFICATE_PRIVATE_KEYS boş. Codemagic → Environment variables → group code_signing"
+            exit 1
+          fi
+          # PEM veya tek satır base64 kabul et (UI yapıştırmada satır kırılması bozulabiliyor)
+          KEY_FILE=/tmp/certificate_private_key.pem
+          if echo "$CERTIFICATE_PRIVATE_KEYS" | grep -q "BEGIN.*PRIVATE KEY"; then
+            printf '%s\n' "$CERTIFICATE_PRIVATE_KEYS" > "$KEY_FILE"
+          else
+            echo "$CERTIFICATE_PRIVATE_KEYS" | base64 --decode > "$KEY_FILE"
+          fi
+          echo "Private key file ready ($(wc -c < "$KEY_FILE") bytes)"
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
-            --create
+            --create \
+            --certificate-key=@"$KEY_FILE"
       - name: Add certificates to keychain
         script: |
           keychain add-certificates
