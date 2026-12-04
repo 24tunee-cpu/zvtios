@@ -25,7 +25,7 @@ workflows:
         XCODE_WORKSPACE: ios/App/App.xcworkspace
         XCODE_SCHEME: App
         # App Store Connect → App → General → App Information → Apple ID (sayısal)
-        APP_STORE_APP_ID: "0000000000"
+        APP_STORE_APP_ID: "6842744973"
       node: 20
       xcode: latest
       cocoapods: default
