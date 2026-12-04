@@ -22,6 +22,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: com.zumrutvadi.teklifsihirbazi
       vars:
+        BUNDLE_ID: com.zumrutvadi.teklifsihirbazi
         XCODE_WORKSPACE: ios/App/App.xcworkspace
         XCODE_SCHEME: App
         # App Store Connect → App → General → App Information → Apple ID (sayısal)
@@ -40,7 +41,18 @@ workflows:
         script: |
           cd ios/App
           pod install
-      - name: Set up code signing
+      - name: Set up keychain
+        script: |
+          keychain initialize
+      - name: Fetch / create signing files
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+      - name: Add certificates to keychain
+        script: |
+          keychain add-certificates
+      - name: Apply profiles to Xcode project
         script: |
           xcode-project use-profiles
       - name: Increment build number
