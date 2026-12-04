@@ -18,14 +18,13 @@ workflows:
       # Codemagic'e kaydettiğin App Store Connect API key adını yaz:
       app_store_connect: app_store
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.zumrutvadi.teklifsihirbazi
+      # ios_signing KULLANMA — o blok Codemagic'de önceden yüklü profil ister
+      # ve build script'lere gelmeden "No matching profiles" ile düşer.
+      # Otomatik imza: App Store Connect API + CERTIFICATE_PRIVATE_KEYS + fetch-signing-files
       vars:
         BUNDLE_ID: com.zumrutvadi.teklifsihirbazi
         XCODE_WORKSPACE: ios/App/App.xcworkspace
         XCODE_SCHEME: App
-        # App Store Connect → App → General → App Information → Apple ID (sayısal)
         APP_STORE_APP_ID: "6842744973"
       node: 20
       xcode: latest
