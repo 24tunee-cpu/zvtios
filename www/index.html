@@ -1,0 +1,2065 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#121212">
+  <title>Zümrüt Vadi - Teklif Sihirbazı (iOS)</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/mobile.css">
+  <link rel="stylesheet" href="css/mobile-tabs.css">
+  <link rel="stylesheet" href="css/mobile-fixes.css">
+</head>
+
+<body class="is-mobile-app app-locked">
+
+  <div class="app-shell">
+    <header class="titlebar" id="appTitlebar">
+      <div class="titlebar-brand">
+        <div class="logo-circle titlebar-logo" id="headerLogo">💎</div>
+        <div class="titlebar-copy">
+          <h1 id="headerCompanyName">ZÜMRÜT VADİ TEMİZLİK</h1>
+          <span class="titlebar-sub" id="titlebarVersion">Teklif Sihirbazı</span>
+        </div>
+      </div>
+      <div class="titlebar-drag"></div>
+      <div class="traffic-lights" aria-label="Pencere kontrolleri">
+        <button type="button" class="tl tl-min" id="winMin" title="Küçült" aria-label="Küçült"></button>
+        <button type="button" class="tl tl-max" id="winMax" title="Tam ekran" aria-label="Tam ekran"></button>
+        <button type="button" class="tl tl-close" id="winClose" title="Kapat" aria-label="Kapat"></button>
+      </div>
+    </header>
+    <button type="button" class="fs-exit-btn" id="winExitFs" style="display:none;" title="Tam ekrandan çık (Esc)">Tam ekrandan çık</button>
+
+    <div class="content">
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="dashboard" onclick="showTab('dashboard', event)">📊 Panel</button>
+        <button class="tab-btn" data-tab="create" onclick="showTab('create', event)">📝 Teklif</button>
+        <button class="tab-btn" data-tab="history" onclick="showTab('history', event)">🗂 Geçmiş</button>
+        <button class="tab-btn" data-tab="schedule" onclick="showTab('schedule', event)">📅 Takvim</button>
+        <button class="tab-btn" data-tab="profit" onclick="showTab('profit', event)">💰 Kârlılık</button>
+        <button class="tab-btn" data-tab="workers" onclick="showTab('workers', event)">👷 Gündelikçiler</button>
+        <button class="tab-btn" data-tab="customers" onclick="showTab('customers', event)">👥 Müşteriler</button>
+        <button class="tab-btn" data-tab="settings" onclick="showTab('settings', event)">⚙️ Ayarlar</button>
+        <button class="tab-btn tab-btn-new" onclick="newQuote()">➕ Yeni Teklif</button>
+      </div>
+
+      <div class="editing-banner" id="editingBanner" style="display:none;">
+        <span>✏️ Düzenleme modu — <b class="editing-no">ZV-2026-001</b> teklifi açık. Kaydettiğinizde mevcut kayıt güncellenir.</span>
+      </div>
+
+      <!-- TAB 0: DASHBOARD -->
+      <div id="tab-dashboard" class="tab-panel active">
+        <div class="dash-toolbar">
+          <div class="dash-filters">
+            <div class="field">
+              <label>Dönem</label>
+              <select id="dashPeriod" onchange="onDashPeriodChange()">
+                <option value="today">Bugün</option>
+                <option value="week">Bu Hafta</option>
+                <option value="month" selected>Bu Ay</option>
+                <option value="lastMonth">Geçen Ay</option>
+                <option value="last3">Son 3 Ay</option>
+                <option value="last6">Son 6 Ay</option>
+                <option value="year">Bu Yıl</option>
+                <option value="custom">Özel Aralık</option>
+              </select>
+            </div>
+            <div class="field dash-custom-dates" id="dashCustomDates" style="display:none;">
+              <label>Başlangıç / Bitiş</label>
+              <div class="dash-date-row">
+                <input type="date" id="dashFrom" onchange="renderDashboard()">
+                <input type="date" id="dashTo" onchange="renderDashboard()">
+              </div>
+            </div>
+            <div class="field">
+              <label>Hizmet Filtresi</label>
+              <select id="dashServiceFilter" onchange="renderDashboard()">
+                <option value="">Tüm Hizmetler</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Durum Filtresi</label>
+              <select id="dashStatusFilter" onchange="renderDashboard()">
+                <option value="">Tüm Durumlar</option>
+                <option value="Taslak">Taslak</option>
+                <option value="Gönderildi">Gönderildi</option>
+                <option value="Onaylandı">Onaylandı</option>
+                <option value="Reddedildi">Reddedildi</option>
+                <option value="PDF Hazır">PDF Hazır</option>
+              </select>
+            </div>
+          </div>
+          <div class="dash-actions">
+            <button type="button" class="mini-btn" onclick="toggleDashCustomize()">⚙️ Görünümü Düzenle</button>
+            <button type="button" class="mini-btn" onclick="exportDashboardCsv()">CSV</button>
+            <button type="button" class="mini-btn" onclick="exportDashboardPdf()">PDF</button>
+            <button type="button" class="mini-btn accent-mini" onclick="newQuote(); showTab('create', { target: document.querySelector('[data-tab=create]') })">➕ Yeni Teklif</button>
+          </div>
+        </div>
+
+        <div class="dash-customize" id="dashCustomize" style="display:none;">
+          <h4>Panel Modülleri</h4>
+          <div class="dash-module-grid" id="dashModuleToggles"></div>
+          <h4>KPI Kartları</h4>
+          <div class="dash-module-grid" id="dashKpiToggles"></div>
+          <button type="button" class="save-btn" onclick="saveDashPreferences()">Tercihleri Kaydet</button>
+        </div>
+
+        <div class="dash-comparison" id="dashComparisonModule">
+          <div class="cmp-item"><span>Önceki döneme göre teklif</span><b id="cmpQuotes">—</b></div>
+          <div class="cmp-item"><span>Önceki döneme göre ciro</span><b id="cmpRevenue">—</b></div>
+          <div class="cmp-item"><span>Önceki döneme göre onay oranı</span><b id="cmpApproval">—</b></div>
+          <div class="cmp-range" id="dashRangeLabel">—</div>
+        </div>
+
+        <div class="stats-grid dash-kpi-grid" id="statsGrid"></div>
+
+        <div class="card dash-alerts" id="dashAlertsModule">
+          <h3>Dikkat Gerektirenler</h3>
+          <div id="dashAlerts" class="alert-list"></div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card" id="dashStatusModule">
+            <h3>Durum Dağılımı <span class="hint">tıklayınca geçmişe gider</span></h3>
+            <div id="statusChart" class="bar-chart"></div>
+          </div>
+          <div class="card" id="dashServiceModule">
+            <h3>Hizmet Analizi (Adet + Ciro)</h3>
+            <div id="serviceChart" class="bar-chart"></div>
+          </div>
+          
+          <div class="card" id="dashScheduleModule">
+            <h3>Bu Hafta İşler <span class="hint">tıklayınca takvime gider</span></h3>
+            <div class="invoice-summary" id="dashScheduleSummary"></div>
+            <div class="dash-schedule-list" id="dashScheduleList"></div>
+            <button type="button" class="mini-btn" style="margin-top:10px;" onclick="showTab('schedule', { target: document.querySelector('[data-tab=schedule]') })">Takvim Sekmesine Git</button>
+          </div>
+          <div class="card" id="dashProfitModule">
+            <h3>Kârlılık Özeti <span class="hint">tıklayınca işe gider</span></h3>
+            <div class="invoice-summary" id="dashProfitSummary"></div>
+            <div class="dash-profit-cats" id="dashProfitCats"></div>
+            <div class="dash-profit-jobs" id="dashProfitJobs"></div>
+            <button type="button" class="mini-btn" style="margin-top:10px;" onclick="showTab('profit', { target: document.querySelector('[data-tab=profit]') })">Kârlılık Sekmesine Git</button>
+          </div>
+          <div class="card dashboard-wide" id="dashMonthlyModule">
+            <h3>Aylık Trend (Son 6 Ay)</h3>
+            <div id="monthlyChart" class="monthly-chart"></div>
+          </div>
+          <div class="card" id="dashCustomerModule">
+            <h3>Müşteri Liderlik Tablosu</h3>
+            <div class="history-table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Müşteri</th><th>Teklif</th><th>Ciro</th><th></th></tr>
+                </thead>
+                <tbody id="dashCustomerBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card" id="dashRecentModule">
+            <h3>Son Hareketler</h3>
+            <div id="dashRecent" class="recent-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 1: CREATE -->
+      <div id="tab-create" class="tab-panel">
+        <div class="grid">
+          <div>
+            <div class="card">
+              <h3>Müşteri Bilgileri</h3>
+              <div class="field">
+                <label>Kayıtlı Müşteri Seç</label>
+                <select id="customerPicker" onchange="applyCustomer()">
+                  <option value="">— Müşteri seçin (opsiyonel) —</option>
+                </select>
+              </div>
+              <div class="row2">
+                <div class="field"><label>Müşteri / Firma Adı</label><input type="text" id="clientName"
+                    placeholder="Örn. Ayşe Yılmaz" oninput="calcDebounced()"></div>
+                <div class="field"><label>Telefon Numarası</label><input type="text" id="clientPhone"
+                    placeholder="0 (5xx) xxx xx xx" oninput="calcDebounced()"></div>
+              </div>
+              <div class="field"><label>Hizmet Adresi</label><input type="text" id="clientAddress"
+                  placeholder="Örn. Sarıyer / İstanbul" oninput="calcDebounced()"></div>
+              <button type="button" class="mini-btn" onclick="saveCurrentCustomer()">💾 Müşteriyi Rehbere Kaydet</button>
+            </div>
+
+            <div class="card">
+              <h3>Hizmet Konfigürasyonu <span class="hint">şablon veya hizmet seçince kalemler otomatik dolar</span></h3>
+              <div class="field">
+                <label>Sık Kullanılan Şablon</label>
+                <select id="template" onchange="applyTemplate()">
+                  <option value="">— Şablon seçin (opsiyonel) —</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label>Hizmet Türü</label>
+                <select id="serviceType" onchange="onServiceTypeChange()">
+                  <optgroup label="🏠 Ev Temizliği">
+                    <option>Stüdyo Daire Detaylı Temizlik</option>
+                    <option>1+1 Detaylı Ev Temizliği</option>
+                    <option selected>2+1 Detaylı Ev Temizliği</option>
+                    <option>3+1 Detaylı Ev Temizliği</option>
+                    <option>4+1 ve Üzeri Geniş Daire Temizliği</option>
+                    <option>Dubleks / Tripleks Ev Temizliği</option>
+                  </optgroup>
+                  <optgroup label="🏗 İnşaat Sonrası Temizlik">
+                    <option>İnşaat Sonrası Daire Temizliği</option>
+                    <option>İnşaat Sonrası Villa Temizliği</option>
+                    <option>İnşaat Sonrası Site Geneli Temizliği</option>
+                    <option>Tadilat Sonrası İnce Temizlik</option>
+                  </optgroup>
+                  <optgroup label="🏢 Kurumsal &amp; Ticari">
+                    <option>Ofis / Kurumsal Temizlik</option>
+                    <option>Plaza / Bina Ortak Alan Temizliği</option>
+                    <option>Mağaza / AVM Temizliği</option>
+                    <option>Depo / Fabrika Temizliği</option>
+                    <option>Restoran / Mutfak Derin Temizliği</option>
+                  </optgroup>
+                  <optgroup label="🧽 Özel Bakım Hizmetleri">
+                    <option>Halı &amp; Koltuk Yıkama</option>
+                    <option>Cam &amp; Cephe Silme</option>
+                    <option>Zemin Cilalama / Parlatma</option>
+                    <option>Klima &amp; Havalandırma Temizliği</option>
+                    <option>Dezenfeksiyon &amp; Sterilizasyon Hizmeti</option>
+                  </optgroup>
+                  <optgroup label="📦 Taşınma &amp; Etkinlik">
+                    <option>Taşınma Öncesi Temizlik</option>
+                    <option>Taşınma Sonrası Temizlik</option>
+                    <option>Etkinlik / Organizasyon Sonrası Temizlik</option>
+                  </optgroup>
+                  <optgroup label="🔁 Periyodik &amp; Acil">
+                    <option>Haftalık Periyodik Bakım Temizliği</option>
+                    <option>Aylık Periyodik Bakım Temizliği</option>
+                    <option>Yangın / Su Hasarı Sonrası Temizlik</option>
+                    <option>Acil / Aynı Gün Temizlik Hizmeti</option>
+                  </optgroup>
+                </select>
+              </div>
+
+              <div class="field">
+                <label>Hizmet Tipi</label>
+                <div class="segmented">
+                  <button type="button" id="engOnceBtn" class="active" onclick="setEngagementType('once')">Tek Seferlik</button>
+                  <button type="button" id="engPeriodicBtn" onclick="setEngagementType('periodic')">Periyodik Anlaşma</button>
+                </div>
+              </div>
+
+              <div id="periodicFields" class="periodic-fields" style="display:none;">
+                <div class="row3">
+                  <div class="field">
+                    <label>Periyot</label>
+                    <select id="periodType" onchange="calc()">
+                      <option value="weekly">Haftalık</option>
+                      <option value="biweekly">2 Haftada Bir</option>
+                      <option value="monthly" selected>Aylık</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Anlaşma Süresi</label>
+                    <select id="contractMonths" onchange="calc()">
+                      <option value="3">3 ay</option>
+                      <option value="6" selected>6 ay</option>
+                      <option value="12">12 ay</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Fiyatlandırma</label>
+                    <select id="pricingMode" onchange="calc()">
+                      <option value="per-visit" selected>Ziyaret Başına</option>
+                      <option value="monthly-package">Aylık Paket</option>
+                    </select>
+                  </div>
+                </div>
+                <p class="hint-text">Normal ev anlaşmaları için 1–2 personel önerilir; kalemler periyodik paylarla güçlendirilir.</p>
+              </div>
+
+              <div class="row2">
+                <div class="field"><label>Görevlendirilen İşçi Sayısı</label>
+                  <input type="number" id="staffCount" value="2" min="1" oninput="onStaffChange()">
+                </div>
+                <div class="field"><label>Tahmini Süre</label>
+                  <select id="duration" onchange="calc()">
+                    <option>2-3 saat</option>
+                    <option selected>4-6 saat</option>
+                    <option>Tam gün (8 saat)</option>
+                    <option>2 gün</option>
+                    <option>3+ gün</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Hizmet Detayları / Özel Notlar</label>
+                <textarea id="serviceNotes"
+                  placeholder="Örn. Mutfak dolapları içi, balkon cam önü ve halı yıkama dahildir. Evcil hayvan tüyü yoğun alan hassasiyeti gösterilecektir."
+                  oninput="calcDebounced()"></textarea>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Şeffaf Finansal Kalemler <span class="hint">satır ekleyin · hizmet seçince otomatik dolar</span></h3>
+              <div class="line-items-toolbar">
+                <button type="button" class="mini-btn" onclick="addLineItem()">➕ Kalem Ekle</button>
+                <button type="button" class="mini-btn" onclick="reloadServiceLineItems(true)">🔄 Hizmet Kalemlerini Yükle</button>
+              </div>
+              <div class="line-items-header">
+                <span>Açıklama</span>
+                <span>Grup</span>
+                <span>Tutar (₺)</span>
+                <span></span>
+              </div>
+              <div id="lineItemsList" class="line-items-list"></div>
+              <div class="line-items-footer">
+                <div class="field redistribute-field">
+                  <label>Toplamı kalemlere böl (₺)</label>
+                  <div class="redistribute-row">
+                    <input type="number" id="redistributeTarget" min="0" placeholder="Örn. 8500">
+                    <button type="button" class="mini-btn" onclick="redistributeLineItems()">Dağıt</button>
+                  </div>
+                </div>
+                <div class="line-items-subtotal">Ara Toplam Kalemler: <b id="lineItemsSubtotal">₺0</b></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>İndirim &amp; Kampanya</h3>
+              <div class="row3">
+                <div class="field">
+                  <label>İndirim Tipi</label>
+                  <div class="segmented">
+                    <button type="button" id="discPercentBtn" class="active"
+                      onclick="setDiscountType('percent')">%</button>
+                    <button type="button" id="discFixedBtn" onclick="setDiscountType('fixed')">₺</button>
+                  </div>
+                </div>
+                <div class="field"><label>İndirim Değeri</label><input type="number" id="discountVal" value="0" min="0"
+                    oninput="calcDebounced()"></div>
+                <div class="field"><label>Kampanya Kodu (opsiyonel)</label><input type="text" id="campaignCode"
+                    placeholder="Örn. YAZ2026" oninput="calcDebounced()"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>KDV &amp; Ödeme Koşulları</h3>
+              <div class="field">
+                <label>KDV Modu</label>
+                <div class="segmented">
+                  <button type="button" id="kdvHaricBtn" class="active" onclick="setKdvMode('haric')">KDV Hariç
+                    (+%20)</button>
+                  <button type="button" id="kdvDahilBtn" onclick="setKdvMode('dahil')">KDV Dahil</button>
+                </div>
+              </div>
+              <div class="row3">
+                <div class="field"><label>Kapora (%)</label><input type="number" id="depositPct" value="30" min="0"
+                    max="100" oninput="calcDebounced()"></div>
+                <div class="field"><label>Ödeme Yöntemi</label>
+                  <select id="paymentMethod" onchange="calc()">
+                    <option>Nakit</option>
+                    <option>Kredi Kartı</option>
+                    <option>Havale / EFT</option>
+                  </select>
+                </div>
+                <div class="field"><label>Teklif Geçerlilik Süresi</label>
+                  <select id="validity" onchange="calc()">
+                    <option value="3">3 gün</option>
+                    <option value="7" selected>7 gün</option>
+                    <option value="15">15 gün</option>
+                    <option value="30">30 gün</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label>Teklif Durumu</label>
+                <select id="quoteStatus">
+                  <option value="Taslak">Taslak</option>
+                  <option value="Gönderildi">Gönderildi</option>
+                  <option value="Onaylandı">Onaylandı</option>
+                  <option value="Reddedildi">Reddedildi</option>
+                  <option value="PDF Hazır" selected>PDF Hazır</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary">
+            <div class="card">
+              <h3>Fiyat Özeti</h3>
+              <div class="line"><span>Ara Toplam</span><span id="s-subtotal">₺0</span></div>
+              <div class="line discount"><span id="s-discount-label">İndirim</span><span id="s-discount">−₺0</span>
+              </div>
+              <div class="line"><span id="s-kdv-label">KDV (%20)</span><span id="s-kdv">₺0</span></div>
+
+              <div class="total-box">
+                <div class="label">Genel Toplam</div>
+                <div class="amount" id="grandTotal">₺0</div>
+              </div>
+
+              <div class="quote-floor-box" id="quoteFloorBox">
+                <div class="qf-label">Önerilen taban fiyat</div>
+                <div class="qf-amount" id="quoteFloorAmount">₺0</div>
+                <div class="qf-hint" id="quoteFloorHint">Geçmiş fiyatlar + maliyet + sabit pay</div>
+                <div class="qf-warn" id="quoteFloorWarn" style="display:none;"></div>
+              </div>
+
+              <div class="deposit-box">
+                <div class="line"><span>Kapora (<span id="depositPctLabel">30</span>%)</span><span
+                    id="depositAmount">₺0</span></div>
+                <div class="line"><span>Kalan Bakiye</span><span id="remainingAmount">₺0</span></div>
+              </div>
+
+              <button class="generate-btn" onclick="generatePDF()">⚡ PDF Oluştur & Paylaş</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: HISTORY -->
+      <div id="tab-history" class="tab-panel">
+        <div class="card history-card">
+          <div class="history-sticky">
+            <div class="history-header">
+              <div>
+          <h3>Geçmiş Teklifler</h3>
+                <span class="history-count" id="historyCount">0 kayıt</span>
+              </div>
+              <div class="history-header-actions">
+                <div class="view-toggle" role="group" aria-label="Görünüm">
+                  <button type="button" class="view-toggle-btn active" id="historyViewTable" onclick="setHistoryView('table')" title="Tablo">☰</button>
+                  <button type="button" class="view-toggle-btn" id="historyViewCard" onclick="setHistoryView('card')" title="Kart">▦</button>
+                </div>
+                <button type="button" class="filter-clear-btn" onclick="exportHistoryCsv()">CSV</button>
+                <button type="button" class="filter-clear-btn" onclick="exportHistoryPdf()">PDF</button>
+                <button type="button" class="filter-clear-btn" onclick="toggleHistoryGroup()">Müşteri Grupla</button>
+              </div>
+            </div>
+
+            <div class="history-summary" id="historySummary">
+              <div class="hist-sum-item"><span class="hist-sum-label">Görünen</span><strong id="histSumCount">0</strong></div>
+              <div class="hist-sum-item"><span class="hist-sum-label">Toplam</span><strong id="histSumTotal">₺0</strong></div>
+              <div class="hist-sum-item"><span class="hist-sum-label">Onaylı</span><strong id="histSumApproved">0</strong></div>
+              <div class="hist-sum-item warn"><span class="hist-sum-label">Süresi dolmuş</span><strong id="histSumExpired">0</strong></div>
+              <div class="hist-sum-item"><span class="hist-sum-label">Favori</span><strong id="histSumFav">0</strong></div>
+            </div>
+
+            <div class="history-filters history-filters-v2">
+              <div class="field history-search">
+                <input type="text" id="historySearch" placeholder="Müşteri, no, telefon, etiket, not..."
+                  oninput="onHistoryFilterChangeDebounced()">
+              </div>
+              <div class="field">
+                <select id="historyStatusFilter" onchange="onHistoryFilterChange()">
+                  <option value="">Tüm Durumlar</option>
+                  <option value="Taslak">Taslak</option>
+                  <option value="Gönderildi">Gönderildi</option>
+                  <option value="Onaylandı">Onaylandı</option>
+                  <option value="Reddedildi">Reddedildi</option>
+                  <option value="PDF Hazır">PDF Hazır</option>
+                </select>
+              </div>
+              <div class="field">
+                <select id="historyServiceFilter" onchange="onHistoryFilterChange()">
+                  <option value="">Tüm Hizmetler</option>
+                </select>
+              </div>
+              <div class="field">
+                <select id="historyPeriod" onchange="onHistoryPeriodChange()">
+                  <option value="all">Tüm Zamanlar</option>
+                  <option value="today">Bugün</option>
+                  <option value="week">Bu Hafta</option>
+                  <option value="month">Bu Ay</option>
+                  <option value="lastMonth">Geçen Ay</option>
+                  <option value="last3">Son 3 Ay</option>
+                  <option value="year">Bu Yıl</option>
+                  <option value="custom">Özel Aralık</option>
+                </select>
+              </div>
+              <div class="field">
+                <select id="historyTypeFilter" onchange="onHistoryFilterChange()">
+                  <option value="">Tüm Türler</option>
+                  <option value="once">Tek Seferlik</option>
+                  <option value="periodic">Periyodik</option>
+                </select>
+              </div>
+              <div class="field">
+                <select id="historyExtraFilter" onchange="onHistoryFilterChange()">
+                  <option value="">Ek: Tümü</option>
+                  <option value="fav">Sadece Favoriler</option>
+                  <option value="expired">Süresi Dolmuş</option>
+                  <option value="tag">Etiketli</option>
+                  <option value="archived">Arşiv</option>
+                </select>
+              </div>
+              <div class="field">
+                <select id="historySort" onchange="onHistoryFilterChange()">
+                  <option value="date-desc">Tarih ↓</option>
+                  <option value="date-asc">Tarih ↑</option>
+                  <option value="total-desc">Tutar ↓</option>
+                  <option value="total-asc">Tutar ↑</option>
+                  <option value="client-asc">Müşteri A-Z</option>
+                  <option value="client-desc">Müşteri Z-A</option>
+                  <option value="status-asc">Durum</option>
+                </select>
+              </div>
+              <button type="button" class="filter-clear-btn" onclick="clearHistoryFilters()">Temizle</button>
+            </div>
+
+            <div class="history-custom-dates" id="historyCustomDates" style="display:none;">
+              <div class="field"><label>Başlangıç</label><input type="date" id="historyFrom" onchange="onHistoryFilterChange()"></div>
+              <div class="field"><label>Bitiş</label><input type="date" id="historyTo" onchange="onHistoryFilterChange()"></div>
+            </div>
+
+            <div class="history-bulk" id="historyBulkBar" style="display:none;">
+              <span id="historyBulkCount">0 seçili</span>
+              <select id="historyBulkStatus">
+                <option value="">Durum değiştir…</option>
+                <option value="Taslak">Taslak</option>
+                <option value="Gönderildi">Gönderildi</option>
+                <option value="Onaylandı">Onaylandı</option>
+                <option value="Reddedildi">Reddedildi</option>
+                <option value="PDF Hazır">PDF Hazır</option>
+              </select>
+              <button type="button" class="filter-clear-btn" onclick="bulkApplyStatus()">Uygula</button>
+              <button type="button" class="filter-clear-btn" onclick="bulkArchive(true)">Arşivle</button>
+              <button type="button" class="filter-clear-btn" onclick="bulkArchive(false)">Arşivden Çıkar</button>
+              <button type="button" class="filter-clear-btn" onclick="exportHistoryCsv(true)">Seçilen CSV</button>
+              <button type="button" class="filter-clear-btn" onclick="exportHistoryPdf(true)">Seçilen PDF</button>
+              <button type="button" class="filter-clear-btn del-bulk" onclick="bulkDelete()">Sil</button>
+              <button type="button" class="filter-clear-btn" onclick="clearHistorySelection()">Seçimi Kaldır</button>
+            </div>
+          </div>
+
+          <div class="history-table-wrap" id="historyTableWrap">
+            <table class="history-table" id="historyTable">
+            <thead>
+              <tr>
+                  <th class="col-check"><input type="checkbox" id="historySelectAll" onchange="toggleSelectAllHistory(this.checked)" title="Tümünü seç"></th>
+                  <th class="col-fav"></th>
+                  <th data-sort="quoteNo" onclick="sortHistoryBy('quoteNo')">#</th>
+                  <th data-sort="client" onclick="sortHistoryBy('client')">Müşteri</th>
+                  <th>İletişim</th>
+                  <th data-sort="service" onclick="sortHistoryBy('service')">Hizmet</th>
+                  <th>Tür</th>
+                  <th data-sort="total" onclick="sortHistoryBy('total')">Toplam</th>
+                  <th data-sort="date" onclick="sortHistoryBy('date')">Tarih</th>
+                  <th>Geçerlilik</th>
+                  <th data-sort="status" onclick="sortHistoryBy('status')">Durum</th>
+                  <th>İşlemler</th>
+              </tr>
+            </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="history-cards" id="historyCards" style="display:none;"></div>
+
+          <div class="history-empty" id="historyEmpty" style="display:none;">
+            <div class="history-empty-icon">🗂</div>
+            <p id="historyEmptyText">Arama kriterlerinize uygun teklif bulunamadı.</p>
+            <button type="button" class="save-btn" onclick="newQuote(); showTab('create', { target: document.querySelector('[data-tab=create]') });">Yeni Teklif Oluştur</button>
+          </div>
+
+          <div class="history-pager" id="historyPager">
+            <button type="button" class="filter-clear-btn" id="histPrev" onclick="historyPageChange(-1)">← Önceki</button>
+            <span id="historyPageInfo">Sayfa 1</span>
+            <button type="button" class="filter-clear-btn" id="histNext" onclick="historyPageChange(1)">Sonraki →</button>
+            <select id="historyPageSize" onchange="onHistoryPageSizeChange()">
+              <option value="15">15 / sayfa</option>
+              <option value="25" selected>25 / sayfa</option>
+              <option value="50">50 / sayfa</option>
+              <option value="100">100 / sayfa</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: SCHEDULE / CALENDAR -->
+      <div id="tab-schedule" class="tab-panel">
+        <div class="schedule-layout">
+          <div class="card history-card schedule-cal-card">
+            <div class="history-sticky">
+              <div class="history-header">
+                <div>
+                  <h3>İş Takvimi</h3>
+                  <span class="history-count" id="scheduleMonthLabel">—</span>
+                </div>
+                <div class="history-header-actions">
+                  <div class="view-toggle" role="group">
+                    <button type="button" class="view-toggle-btn active" id="schedViewMonth" onclick="setScheduleView('month')">Ay</button>
+                    <button type="button" class="view-toggle-btn" id="schedViewWeek" onclick="setScheduleView('week')">Hafta</button>
+                  </div>
+                  <button type="button" class="filter-clear-btn" onclick="shiftSchedule(-1)">←</button>
+                  <button type="button" class="filter-clear-btn" onclick="goScheduleToday()">Bugün</button>
+                  <button type="button" class="filter-clear-btn" onclick="shiftSchedule(1)">→</button>
+                  <button type="button" class="filter-clear-btn" onclick="exportScheduleCsv()">CSV</button>
+                  <button type="button" class="filter-clear-btn" onclick="exportSchedulePdf()">PDF</button>
+                </div>
+              </div>
+
+              <div class="history-summary" id="scheduleSummary">
+                <div class="hist-sum-item"><span class="hist-sum-label">Görünen iş</span><strong id="schedSumJobs">0</strong></div>
+                <div class="hist-sum-item accent-sum"><span class="hist-sum-label">Planlandı</span><strong id="schedSumPlanned">0</strong></div>
+                <div class="hist-sum-item"><span class="hist-sum-label">Tamamlandı</span><strong id="schedSumDone">0</strong></div>
+                <div class="hist-sum-item"><span class="hist-sum-label">Eleman (plan)</span><strong id="schedSumStaff">0</strong></div>
+              </div>
+            </div>
+
+            <div class="cal-weekdays" id="calWeekdays">
+              <span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+            <div class="cal-week" id="calWeek" style="display:none;"></div>
+          </div>
+
+          <div class="card history-card schedule-side-card">
+            <div class="history-header">
+              <div>
+                <h3 id="schedDayTitle">Gün seçin</h3>
+                <span class="history-count" id="schedDayMeta">Takvimden bir güne tıklayın</span>
+              </div>
+              <div class="history-header-actions">
+                <button type="button" class="filter-clear-btn accent-btn" id="schedAddBtn" onclick="startNewJob()" disabled>+ İş Ata</button>
+              </div>
+            </div>
+
+            <div class="sched-day-list" id="schedDayList"></div>
+            <div class="history-empty" id="schedDayEmpty" style="display:none;padding:28px;">
+              <div class="history-empty-icon">📅</div>
+              <p id="schedDayEmptyText">Bu gün için iş yok.</p>
+            </div>
+
+            <div class="card profit-form-card" id="jobFormCard" style="display:none;margin-top:14px;">
+              <h4 id="jobFormTitle">İş Ata</h4>
+              <div class="field">
+                <label>Tekliften çek</label>
+                <select id="jobQuoteSelect" onchange="onJobQuoteSelect()">
+                  <option value="">— Manuel / teklifsiz —</option>
+                </select>
+              </div>
+              <div class="row2">
+                <div class="field"><label>Müşteri *</label><input type="text" id="jobClient" placeholder="Müşteri adı"></div>
+                <div class="field"><label>Hizmet</label><input type="text" id="jobService" placeholder="Hizmet türü"></div>
+              </div>
+              <div class="field"><label>Adres</label><input type="text" id="jobAddress" placeholder="İş adresi"></div>
+              <div class="row2">
+                <div class="field"><label>Başlangıç</label><input type="time" id="jobStart" value="09:00"></div>
+                <div class="field"><label>Bitiş</label><input type="time" id="jobEnd" value="13:00"></div>
+              </div>
+              <div class="row2">
+                <div class="field"><label>Eleman</label><input type="number" id="jobStaff" min="1" value="2"></div>
+                <div class="field"><label>Durum</label>
+                  <select id="jobStatus">
+                    <option value="Planlandı">Planlandı</option>
+                    <option value="Tamamlandı">Tamamlandı</option>
+                    <option value="İptal">İptal</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field"><label>Not</label><input type="text" id="jobNotes" placeholder="Opsiyonel not"></div>
+              <div class="profit-form-actions">
+                <button type="button" class="save-btn" onclick="saveJobForm()">Kaydet</button>
+                <button type="button" class="filter-clear-btn" onclick="cancelJobForm()">İptal</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: PROFIT / EXPENSES -->
+      <div id="tab-profit" class="tab-panel">
+        <div class="card history-card pnl-card">
+          <div class="pnl-topbar">
+            <div class="pnl-topbar-copy">
+              <h3>Aylık Gerçek P&amp;L</h3>
+              <p>Yalnız onaylı işler kâra yazılır. Sabit giderler ay netinden düşülür.</p>
+            </div>
+            <div class="pnl-topbar-actions">
+              <div class="field" style="margin:0;">
+                <select id="pnlMonth" onchange="onPnlMonthChange()">
+                  <option value="month" selected>Bu Ay</option>
+                  <option value="lastMonth">Geçen Ay</option>
+                  <option value="custom">Özel Ay</option>
+                </select>
+              </div>
+              <div class="field" id="pnlCustomWrap" style="display:none;margin:0;">
+                <input type="month" id="pnlCustomMonth" onchange="onPnlMonthChange()">
+              </div>
+              <button type="button" class="filter-clear-btn" onclick="exportPnlCsv()">CSV</button>
+              <button type="button" class="filter-clear-btn" onclick="exportPnlPdf()">PDF</button>
+            </div>
+          </div>
+
+          <div class="pnl-coach" id="pnlCoach"></div>
+
+          <div class="pnl-target-card" id="pnlTargetCard">
+            <div class="pnl-target-head">
+              <div>
+                <h4>Aylık hedef</h4>
+                <span id="pnlTargetHint">Hedef vs gerçek</span>
+              </div>
+              <div class="pnl-target-inputs">
+                <label>İş hedefi
+                  <input type="number" id="pnlGoalJobs" min="1" value="5" onchange="saveProfitGoalsFromUi()">
+                </label>
+                <label>Net kâr hedefi (₺)
+                  <input type="number" id="pnlGoalNet" min="0" step="1000" value="75000" onchange="saveProfitGoalsFromUi()">
+                </label>
+              </div>
+            </div>
+            <div class="pnl-target-bars">
+              <div class="pnl-target-row">
+                <div class="pnl-target-meta"><span>İş</span><b id="pnlGoalJobsLabel">0 / 5</b></div>
+                <div class="pnl-target-track"><i id="pnlGoalJobsFill"></i></div>
+              </div>
+              <div class="pnl-target-row">
+                <div class="pnl-target-meta"><span>Net kâr</span><b id="pnlGoalNetLabel">₺0 / ₺75.000</b></div>
+                <div class="pnl-target-track"><i id="pnlGoalNetFill"></i></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pnl-hero-kpis">
+            <div class="pnl-metric">
+              <span>Onaylı iş</span>
+              <strong id="pnlJobCount">0</strong>
+            </div>
+            <div class="pnl-metric accent">
+              <span>Onaylı gelir</span>
+              <strong id="pnlRevenue">₺0</strong>
+            </div>
+            <div class="pnl-metric warn">
+              <span>Toplam gider</span>
+              <strong id="pnlTotalCost">₺0</strong>
+            </div>
+            <div class="pnl-metric net" id="pnlNetBox">
+              <span>Ay net</span>
+              <strong id="pnlNet">₺0</strong>
+            </div>
+          </div>
+
+          <div class="pnl-detail-strip">
+            <div class="pnl-detail"><span>Potansiyel</span><b id="pnlPotential">₺0</b></div>
+            <div class="pnl-detail"><span>İş gider</span><b id="pnlJobExp">₺0</b></div>
+            <div class="pnl-detail"><span>Sabit gider</span><b id="pnlOverhead">₺0</b></div>
+            <div class="pnl-detail"><span>Başabaş</span><b id="pnlBreakeven">₺0</b></div>
+          </div>
+
+          <div class="pnl-actions" id="pnlActions"></div>
+
+          <div class="pnl-meta-panel">
+            <div class="pnl-compare" id="pnlCompare"></div>
+            <div class="pnl-cash" id="pnlCash"></div>
+          </div>
+
+          <div class="pnl-section">
+            <div class="pnl-section-head">
+              <h4>6 aylık trend</h4>
+              <span>Yeşil gelir · altın gider</span>
+            </div>
+            <div class="pnl-trend" id="pnlTrend"></div>
+          </div>
+
+          <div class="pnl-section">
+            <div class="pnl-section-head">
+              <h4>Hizmet kârlılığı</h4>
+              <span>Tam yük (iş + sabit pay)</span>
+            </div>
+            <div class="history-table-wrap pnl-table-wrap">
+              <table class="history-table" id="pnlServiceTable">
+                <thead>
+                  <tr>
+                    <th>Hizmet</th>
+                    <th>Adet</th>
+                    <th>Ciro</th>
+                    <th>İş gider</th>
+                    <th>Net</th>
+                    <th>Marj</th>
+                  </tr>
+                </thead>
+                <tbody id="pnlServiceBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="pnl-section">
+            <div class="pnl-section-head">
+              <h4>Hizmet bazlı taban fiyat</h4>
+              <span>Geçmiş + maliyet tabanı</span>
+            </div>
+            <div class="history-table-wrap pnl-table-wrap">
+              <table class="history-table" id="pnlServiceFloorTable">
+                <thead>
+                  <tr>
+                    <th>Hizmet</th>
+                    <th>Geçmiş ort.</th>
+                    <th>Maliyet tabanı</th>
+                    <th>Önerilen taban</th>
+                    <th>Adet</th>
+                  </tr>
+                </thead>
+                <tbody id="pnlServiceFloorBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="pnl-split">
+            <div class="pnl-panel">
+              <div class="pnl-panel-head">
+                <div>
+                  <h4>Sabit Giderler</h4>
+                  <span>Ayın ana yükü</span>
+                </div>
+                <button type="button" class="filter-clear-btn accent-btn" onclick="startNewOverhead()">+ Sabit Gider</button>
+              </div>
+              <div class="overhead-list" id="overheadList"></div>
+              <div class="card profit-form-card" id="overheadFormCard" style="display:none;margin-top:12px;">
+                <h4 id="overheadFormTitle">Sabit Gider</h4>
+                <div class="row2">
+                  <div class="field"><label>Ad *</label><input type="text" id="ohName" placeholder="Örn. Ofis kirası"></div>
+                  <div class="field"><label>Kategori</label>
+                    <select id="ohCategory">
+                      <option value="Kira">Kira</option>
+                      <option value="Mazot">Mazot</option>
+                      <option value="Yemek">Yemek</option>
+                      <option value="Maaş">Maaş</option>
+                      <option value="Diğer">Diğer</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="row2">
+                  <div class="field"><label>Aylık tutar (₺)</label><input type="number" id="ohAmount" min="0" step="1" placeholder="35000"></div>
+                  <div class="field"><label>Başlangıç ayı</label><input type="month" id="ohStart"></div>
+                </div>
+                <div class="row2">
+                  <div class="field"><label>Bu aya özel tutar (₺)</label><input type="number" id="ohOverrideAmount" min="0" step="1" placeholder="Boş = varsayılan"></div>
+                  <div class="field"><label>Özel tutar ayı</label><input type="month" id="ohOverrideMonth"></div>
+                </div>
+                <div class="field"><label><input type="checkbox" id="ohActive" checked> Aktif</label></div>
+                <div class="profit-form-actions">
+                  <button type="button" class="save-btn" onclick="saveOverheadForm()">Kaydet</button>
+                  <button type="button" class="filter-clear-btn" onclick="cancelOverheadForm()">İptal</button>
+                </div>
+              </div>
+            </div>
+            <div class="pnl-panel">
+              <div class="pnl-panel-head">
+                <div>
+                  <h4>Fiyat önerisi</h4>
+                  <span>Geçmiş + maliyet tabanı</span>
+                </div>
+                <button type="button" class="filter-clear-btn" onclick="applyAutoPriceAdvice()">Otomatiği Uygula</button>
+              </div>
+              <div class="price-advice-box" id="priceAdviceBox"></div>
+              <div class="pnl-advice-fields">
+                <div class="field"><label>Ayda kaç iş bekliyorsun?</label>
+                  <input type="number" id="priceJobCount" min="1" value="5" oninput="markPriceAdviceManual(); onPriceAdviceInputDebounced()">
+                </div>
+                <div class="field"><label>Hedef kâr / iş (₺)</label>
+                  <input type="number" id="priceTargetProfit" min="0" value="15000" oninput="markPriceAdviceManual(); onPriceAdviceInputDebounced()">
+                </div>
+                <div class="field pnl-advice-cost"><label>Tahmini iş maliyeti / iş (₺)</label>
+                  <input type="number" id="priceJobCost" min="0" value="5000" oninput="markPriceAdviceManual(); onPriceAdviceInputDebounced()">
+                </div>
+              </div>
+
+              <div class="pnl-scenario" id="pnlScenario">
+                <div class="pnl-panel-head" style="margin-top:14px;">
+                  <div>
+                    <h4>Senaryo</h4>
+                    <span>What-if · anlık etki</span>
+                  </div>
+                </div>
+                <div class="pnl-scenario-sliders">
+                  <label>İş sayısı <b id="scJobsVal">5</b>
+                    <input type="range" id="scJobs" min="1" max="20" value="5" oninput="onPnlScenarioInputDebounced()">
+                  </label>
+                  <label>Hedef kâr / iş <b id="scTargetVal">₺15.000</b>
+                    <input type="range" id="scTarget" min="5000" max="50000" step="1000" value="15000" oninput="onPnlScenarioInputDebounced()">
+                  </label>
+                  <label>İş maliyeti / iş <b id="scCostVal">₺5.000</b>
+                    <input type="range" id="scCost" min="0" max="30000" step="500" value="5000" oninput="onPnlScenarioInputDebounced()">
+                  </label>
+                </div>
+                <div class="pnl-scenario-result" id="pnlScenarioResult"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="profit-layout" style="margin-top:16px;">
+          <div class="card history-card profit-list-card">
+            <div class="history-sticky">
+              <div class="history-header">
+                <div>
+                  <h3>İş Kârlılığı</h3>
+                  <span class="history-count" id="profitCount">0 iş</span>
+                </div>
+                <div class="history-header-actions">
+                  <button type="button" class="filter-clear-btn" onclick="exportProfitCsv()">CSV</button>
+                  <button type="button" class="filter-clear-btn" onclick="exportProfitPdf()">PDF</button>
+                </div>
+              </div>
+
+              <div class="history-summary" id="profitSummary">
+                <div class="hist-sum-item"><span class="hist-sum-label">Görünen</span><strong id="profitSumCount">0</strong></div>
+                <div class="hist-sum-item accent-sum"><span class="hist-sum-label">Onaylı gelir</span><strong id="profitSumRevenue">₺0</strong></div>
+                <div class="hist-sum-item"><span class="hist-sum-label">Potansiyel</span><strong id="profitSumPotential">₺0</strong></div>
+                <div class="hist-sum-item warn"><span class="hist-sum-label">İş gider</span><strong id="profitSumExpense">₺0</strong></div>
+                <div class="hist-sum-item"><span class="hist-sum-label">Net (onaylı)</span><strong id="profitSumNet">₺0</strong></div>
+              </div>
+
+              <div class="history-filters history-filters-v2">
+                <div class="field">
+                  <select id="profitPeriod" onchange="onProfitPeriodChange()">
+                    <option value="month" selected>Bu Ay</option>
+                    <option value="lastMonth">Geçen Ay</option>
+                    <option value="last3">Son 3 Ay</option>
+                    <option value="year">Bu Yıl</option>
+                    <option value="all">Tüm Dönem</option>
+                    <option value="custom">Özel Aralık</option>
+                  </select>
+                </div>
+                <div class="field history-custom-dates" id="profitCustomDates" style="display:none;">
+                  <div class="dash-date-row">
+                    <input type="date" id="profitFrom" onchange="onProfitFilterChange()">
+                    <input type="date" id="profitTo" onchange="onProfitFilterChange()">
+                  </div>
+                </div>
+                <div class="field history-search">
+                  <input type="text" id="profitSearch" placeholder="Müşteri, teklif no, hizmet..." oninput="onProfitFilterChangeDebounced()">
+                </div>
+                <div class="field">
+                  <select id="profitStatusFilter" onchange="onProfitFilterChange()">
+                    <option value="">Tüm Durumlar</option>
+                    <option value="Taslak">Taslak</option>
+                    <option value="Gönderildi">Gönderildi</option>
+                    <option value="Onaylandı">Onaylandı</option>
+                    <option value="Reddedildi">Reddedildi</option>
+                    <option value="PDF Hazır">PDF Hazır</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <select id="profitExpenseFilter" onchange="onProfitFilterChange()">
+                    <option value="">Gider: Tümü</option>
+                    <option value="with">Giderli</option>
+                    <option value="without">Gidersiz</option>
+                    <option value="profit">Kârlı</option>
+                    <option value="loss">Zararlı</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <select id="profitSort" onchange="onProfitFilterChange()">
+                    <option value="date-desc">Tarih ↓</option>
+                    <option value="date-asc">Tarih ↑</option>
+                    <option value="total-desc">Gelir ↓</option>
+                    <option value="net-desc">Net kâr ↓</option>
+                    <option value="expense-desc">Gider ↓</option>
+                    <option value="margin-desc">Marj ↓</option>
+                  </select>
+                </div>
+                <button type="button" class="filter-clear-btn" onclick="clearProfitFilters()">Temizle</button>
+              </div>
+
+              <div class="profit-cat-panel" id="profitCatPanel"></div>
+            </div>
+
+            <div class="profit-job-list" id="profitJobList"></div>
+            <div class="history-empty" id="profitEmpty" style="display:none;">
+              <div class="history-empty-icon">💰</div>
+              <p>Filtreye uyan teklif yok.</p>
+            </div>
+          </div>
+
+          <div class="card history-card profit-detail-card">
+            <div id="profitDetailEmpty" class="profit-detail-empty">
+              <div class="history-empty-icon">📋</div>
+              <p>Soldan bir teklif seçin.<br>Giderleri ekleyip net kârı görün.</p>
+            </div>
+
+            <div id="profitDetail" style="display:none;">
+              <div class="history-header">
+                <div>
+                  <h3 id="profitDetailTitle">İş Detayı</h3>
+                  <span class="history-count" id="profitDetailMeta">—</span>
+                </div>
+                <div class="history-header-actions">
+                  <button type="button" class="filter-clear-btn" onclick="openProfitQuoteEditor()">Teklifi Aç</button>
+                  <button type="button" class="filter-clear-btn" onclick="openProfitQuoteInHistory()">Geçmişte Aç</button>
+                  <button type="button" class="filter-clear-btn" onclick="exportSelectedJobExpensesCsv()">İş CSV</button>
+                </div>
+              </div>
+
+              <div class="profit-kpi-grid">
+                <div class="profit-kpi"><span>Gelir</span><strong id="profitKpiRevenue">₺0</strong></div>
+                <div class="profit-kpi warn"><span>Gider</span><strong id="profitKpiExpense">₺0</strong></div>
+                <div class="profit-kpi accent"><span>Net Kâr</span><strong id="profitKpiNet">₺0</strong></div>
+                <div class="profit-kpi"><span>Kâr %</span><strong id="profitKpiPct">—</strong></div>
+              </div>
+
+              <div class="profit-margin-track" id="profitMarginTrack" title="Gider / Gelir oranı">
+                <div class="profit-margin-fill" id="profitMarginFill"></div>
+              </div>
+              <div class="profit-margin-legend" id="profitMarginLegend"></div>
+
+              <div class="profit-quote-info" id="profitQuoteInfo"></div>
+              <div class="profit-job-cats" id="profitJobCats"></div>
+
+              <div class="card profit-form-card">
+                <h4 id="profitFormTitle">Gider Ekle</h4>
+                <div class="exp-template-row">
+                  <span class="exp-template-label">Şablon</span>
+                  <div class="exp-template-chips" id="expTemplateChips"></div>
+                </div>
+                <div class="row2">
+                  <div class="field"><label>Tarih</label><input type="date" id="expDate"></div>
+                  <div class="field"><label>Kategori</label>
+                    <select id="expCategory">
+                      <option value="Malzeme">Malzeme</option>
+                      <option value="İşçilik">İşçilik</option>
+                      <option value="Ulaşım">Ulaşım</option>
+                      <option value="Ekipman">Ekipman</option>
+                      <option value="Diğer">Diğer</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="row2">
+                  <div class="field"><label>Açıklama</label><input type="text" id="expDescription" placeholder="Örn. deterjan, ulaşım..."></div>
+                  <div class="field"><label>Tutar (₺)</label><input type="number" id="expAmount" min="0" step="0.01" placeholder="0"></div>
+                </div>
+                <div class="profit-form-actions">
+                  <button type="button" class="save-btn" id="expSaveBtn" onclick="saveExpenseForm()">Kaydet</button>
+                  <button type="button" class="filter-clear-btn" id="expCancelBtn" style="display:none;" onclick="resetExpenseForm()">İptal</button>
+                </div>
+              </div>
+
+              <div class="history-table-wrap" style="margin-top:14px;">
+                <table class="history-table" id="profitExpenseTable">
+                  <thead>
+                    <tr>
+                      <th>Tarih</th>
+                      <th>Kategori</th>
+                      <th>Açıklama</th>
+                      <th>Tutar</th>
+                      <th>İşlem</th>
+                    </tr>
+                  </thead>
+                  <tbody id="profitExpenseBody"></tbody>
+                </table>
+              </div>
+              <div class="history-empty" id="profitExpenseEmpty" style="display:none;padding:24px;">
+                <p>Bu iş için henüz gider yok.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+      <!-- TAB: WORKERS / GÜNDELİKÇİLER -->
+      <div id="tab-workers" class="tab-panel">
+        <div class="card history-card worker-card">
+          <div class="pnl-topbar">
+            <div class="pnl-topbar-copy">
+              <h3>Gündelikçi Takibi</h3>
+              <p>İş bedeli müşterinin ödediği tutar · komisyon sabit · bir eve birden fazla kişi</p>
+            </div>
+            <div class="pnl-topbar-actions">
+              <button type="button" class="filter-clear-btn" onclick="shiftWorkerCal(-1)">←</button>
+              <button type="button" class="filter-clear-btn" onclick="goWorkerCalToday()">Bugün</button>
+              <button type="button" class="filter-clear-btn" onclick="shiftWorkerCal(1)">→</button>
+              <button type="button" class="filter-clear-btn" onclick="exportWorkersCsv()">CSV</button>
+              <button type="button" class="filter-clear-btn" onclick="exportWorkersPdf()">PDF</button>
+              <button type="button" class="filter-clear-btn accent-btn" onclick="startNewWorkerVisit()">+ Görev</button>
+            </div>
+          </div>
+
+          <div class="pnl-hero-kpis worker-kpi-grid">
+            <div class="pnl-metric"><span>Görev</span><strong id="wkSumVisits">0</strong></div>
+            <div class="pnl-metric accent"><span>İş bedeli</span><strong id="wkSumFee">₺0</strong></div>
+            <div class="pnl-metric warn"><span>Komisyon</span><strong id="wkSumCommission">₺0</strong></div>
+            <div class="pnl-metric"><span>Gündelikçi payı</span><strong id="wkSumPay">₺0</strong></div>
+          </div>
+          <div class="pnl-detail-strip">
+            <div class="pnl-detail"><span>Aktif kişi</span><b id="wkSumWorkers">0</b></div>
+            <div class="pnl-detail"><span>Ödenen görev</span><b id="wkSumPaid">0</b></div>
+            <div class="pnl-detail"><span>Bekleyen ödeme</span><b id="wkSumPending">₺0</b></div>
+            <div class="pnl-detail"><span>Ort. komisyon</span><b id="wkSumAvgComm">₺0</b></div>
+          </div>
+        </div>
+
+        <div class="worker-layout">
+          <div class="card history-card">
+            <div class="history-header">
+              <div>
+                <h3>Gündelikçiler</h3>
+                <span class="history-count" id="workerCount">0 kişi</span>
+              </div>
+              <button type="button" class="filter-clear-btn accent-btn" onclick="startNewWorker()">+ Kişi</button>
+            </div>
+            <div class="worker-list" id="workerList"></div>
+            <div class="card profit-form-card" id="workerFormCard" style="display:none;margin-top:12px;">
+              <h4 id="workerFormTitle">Gündelikçi</h4>
+              <div class="row2">
+                <div class="field"><label>Ad *</label><input type="text" id="wkName" placeholder="Örn. Ayşe"></div>
+                <div class="field"><label>Telefon</label><input type="text" id="wkPhone" placeholder="05xx"></div>
+              </div>
+              <div class="row2">
+                <div class="field"><label>Takvim rengi</label><input type="color" id="wkColor" value="#3dd68c"></div>
+                <div class="field"><label>Not</label><input type="text" id="wkNotes" placeholder="Opsiyonel"></div>
+              </div>
+              <div class="field"><label><input type="checkbox" id="wkActive" checked> Aktif</label></div>
+              <div class="profit-form-actions">
+                <button type="button" class="save-btn" onclick="saveWorkerForm()">Kaydet</button>
+                <button type="button" class="filter-clear-btn" onclick="cancelWorkerForm()">İptal</button>
+              </div>
+            </div>
+            <div class="worker-person-summary" id="workerPersonSummary"></div>
+          </div>
+
+          <div class="card history-card worker-cal-card">
+            <div class="history-header">
+              <div>
+                <h3 id="workerCalTitle">Takvim</h3>
+                <span class="history-count" id="visitCount">Genel takvim</span>
+              </div>
+              <div class="history-header-actions">
+                <div class="field" style="margin:0;">
+                  <select id="visitPayFilter" onchange="renderWorkerCalendar(); renderWorkerDayPanel()">
+                    <option value="">Ödeme: Tümü</option>
+                    <option value="Bekliyor">Bekliyor</option>
+                    <option value="Ödendi">Ödendi</option>
+                  </select>
+                </div>
+                <button type="button" class="filter-clear-btn" onclick="clearWorkerCalSelection()" title="Genel takvime dön">Yenile</button>
+              </div>
+            </div>
+
+            <div class="cal-weekdays">
+              <span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span>
+            </div>
+            <div class="cal-grid" id="workerCalGrid"></div>
+
+            <div class="history-header" style="margin-top:14px;">
+              <div>
+                <h3 id="workerDayTitle">Gün seçin</h3>
+                <span class="history-count" id="workerDayMeta">Takvimden bir güne tıklayın</span>
+              </div>
+              <button type="button" class="filter-clear-btn accent-btn" id="workerDayAddBtn" onclick="startNewWorkerVisitForSelectedDay()" disabled>+ Görev</button>
+            </div>
+
+            <div class="card profit-form-card" id="visitFormCard" style="display:none;margin-bottom:14px;">
+              <h4 id="visitFormTitle">Görev Ekle</h4>
+              <div class="row2">
+                <div class="field"><label>Tarih *</label><input type="date" id="wvDate"></div>
+                <div class="field"><label>Ödeme durumu</label>
+                  <select id="wvPayStatus">
+                    <option value="Bekliyor">Bekliyor</option>
+                    <option value="Ödendi">Ödendi</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row2">
+                <div class="field"><label>Ev / Müşteri *</label>
+                  <input type="text" id="wvClient" list="wvClientList" placeholder="Müşteri adı" oninput="onWorkerVisitClientInput()">
+                  <datalist id="wvClientList"></datalist>
+                </div>
+                <div class="field"><label>Hizmet</label><input type="text" id="wvService" placeholder="Örn. detaylı temizlik"></div>
+              </div>
+              <div class="field"><label>Adres</label><input type="text" id="wvAddress" placeholder="İş adresi"></div>
+              <div class="row2">
+                <div class="field"><label>İş bedeli (müşteri ödedi) *</label>
+                  <input type="number" id="wvFee" min="0" step="1" placeholder="3000" oninput="onVisitMoneyChange()">
+                </div>
+                <div class="field"><label>Sabit komisyon (₺) *</label>
+                  <input type="number" id="wvCommission" min="0" step="1" placeholder="500" oninput="onVisitMoneyChange()">
+                </div>
+              </div>
+              <div class="worker-pool-box" id="wvPoolBox">Gündelikçilere kalan: ₺0</div>
+
+              <div class="worker-assign-head">
+                <h5>Giden kişiler</h5>
+                <div>
+                  <button type="button" class="filter-clear-btn" onclick="addVisitAssignmentRow()">+ Kişi ekle</button>
+                  <button type="button" class="filter-clear-btn" onclick="splitVisitPayEqually()">Eşit böl</button>
+                </div>
+              </div>
+              <div class="worker-assign-list" id="wvAssignList"></div>
+              <div class="worker-assign-hint" id="wvAssignHint"></div>
+              <div class="worker-conflict-box" id="wvConflictBox" style="display:none;"></div>
+
+              <div class="row2" id="wvRepeatWrap" style="margin-top:10px;">
+                <div class="field"><label>Tekrar</label>
+                  <select id="wvRepeat" onchange="onWorkerRepeatChange()">
+                    <option value="">Tek sefer</option>
+                    <option value="weekly">Her hafta</option>
+                    <option value="biweekly">2 haftada bir</option>
+                  </select>
+                </div>
+                <div class="field" id="wvRepeatUntilField" style="display:none;">
+                  <label>Bitiş tarihi</label>
+                  <input type="date" id="wvRepeatUntil">
+                </div>
+              </div>
+
+              <div class="field" style="margin-top:10px;"><label>Not</label><input type="text" id="wvNotes" placeholder="Opsiyonel"></div>
+              <div class="profit-form-actions">
+                <button type="button" class="save-btn" onclick="saveWorkerVisitForm()">Kaydet</button>
+                <button type="button" class="filter-clear-btn" onclick="cancelWorkerVisitForm()">İptal</button>
+              </div>
+            </div>
+
+            <div class="worker-visit-list" id="workerVisitList"></div>
+            <div class="history-empty" id="workerVisitEmpty" style="display:none;padding:28px;">
+              <div class="history-empty-icon">📅</div>
+              <p id="workerVisitEmptyText">Bu gün için görev yok.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: CUSTOMERS -->
+      <div id="tab-customers" class="tab-panel">
+        <div class="card history-card cust-main-card">
+          <div class="history-sticky">
+            <div class="history-header">
+              <div>
+                <h3>Müşteri CRM</h3>
+                <span class="history-count" id="customerCount">0 müşteri</span>
+              </div>
+              <div class="history-header-actions">
+                <div class="view-toggle">
+                  <button type="button" class="view-toggle-btn active" id="custViewTable" onclick="setCustomerView('table')">☰</button>
+                  <button type="button" class="view-toggle-btn" id="custViewCard" onclick="setCustomerView('card')">▦</button>
+                </div>
+                <button type="button" class="filter-clear-btn" onclick="exportCustomersCsv()">CSV</button>
+                <button type="button" class="filter-clear-btn" onclick="exportCustomersPdf()">PDF</button>
+                <button type="button" class="filter-clear-btn" onclick="document.getElementById('custImportFile').click()">İçe Aktar</button>
+                <input type="file" id="custImportFile" accept=".csv,text/csv" style="display:none" onchange="importCustomersCsv(event)">
+                <button type="button" class="filter-clear-btn" onclick="importCustomersFromQuotes()">Tekliflerden Aktar</button>
+                <button type="button" class="filter-clear-btn" onclick="findDuplicateCustomers()">Yinelenenler</button>
+                <button type="button" class="filter-clear-btn accent-btn" onclick="startNewCustomer()">+ Yeni Müşteri</button>
+              </div>
+            </div>
+
+            <div class="cust-alert-band" id="custAlertBand" style="display:none;"></div>
+
+            <div class="history-summary" id="custSummary">
+              <div class="hist-sum-item"><span class="hist-sum-label">Toplam</span><strong id="custSumTotal">0</strong></div>
+              <div class="hist-sum-item"><span class="hist-sum-label">Bu ay yeni</span><strong id="custSumNew">0</strong></div>
+              <div class="hist-sum-item"><span class="hist-sum-label">Teklifli</span><strong id="custSumQuoted">0</strong></div>
+              <div class="hist-sum-item"><span class="hist-sum-label">VIP / Favori</span><strong id="custSumVip">0</strong></div>
+            </div>
+
+            <div class="history-filters history-filters-v2 cust-filters">
+              <div class="field history-search">
+                <input type="text" id="customerSearch" placeholder="Ad, telefon, e-posta, etiket, not..." oninput="onCustomerFilterChangeDebounced()">
+              </div>
+              <div class="field">
+                <select id="custSegmentFilter" onchange="onCustomerFilterChange()">
+                  <option value="">Tüm Segmentler</option>
+                  <option value="vip">VIP</option>
+                  <option value="periodic">Periyodik</option>
+                  <option value="once">Tek Seferlik</option>
+                  <option value="new">Yeni</option>
+                </select>
+              </div>
+              <div class="field">
+                <select id="custExtraFilter" onchange="onCustomerFilterChange()">
+                  <option value="">Ek: Tümü</option>
+                  <option value="fav">Favoriler</option>
+                  <option value="inactive">Pasif (90g+)</option>
+                  <option value="tag">Etiketli</option>
+                  <option value="archived">Arşiv</option>
+                </select>
+              </div>
+              <div class="field">
+                <select id="custTagFilter" onchange="onCustomerFilterChange()">
+                  <option value="">Tüm Etiketler</option>
+                </select>
+              </div>
+              <div class="field">
+                <select id="custSort" onchange="onCustomerFilterChange()">
+                  <option value="name-asc">Ad A-Z</option>
+                  <option value="name-desc">Ad Z-A</option>
+                  <option value="activity-desc">Son işlem ↓</option>
+                  <option value="revenue-desc">Ciro ↓</option>
+                  <option value="quotes-desc">Teklif sayısı ↓</option>
+                </select>
+              </div>
+              <button type="button" class="filter-clear-btn" onclick="clearCustomerFilters()">Temizle</button>
+            </div>
+
+            <div class="cust-alpha" id="custAlpha"></div>
+
+            <div class="history-bulk" id="custBulkBar" style="display:none;">
+              <span id="custBulkCount">0 seçili</span>
+              <input type="text" id="custBulkTag" placeholder="Etiket ekle…">
+              <button type="button" class="filter-clear-btn" onclick="bulkCustomerTag()">Uygula</button>
+              <button type="button" class="filter-clear-btn" onclick="bulkCustomerArchive(true)">Arşivle</button>
+              <button type="button" class="filter-clear-btn" onclick="exportCustomersCsv(true)">Seçilen CSV</button>
+              <button type="button" class="filter-clear-btn del-bulk" onclick="bulkCustomerDelete()">Sil</button>
+              <button type="button" class="filter-clear-btn" onclick="clearCustomerSelection()">Seçimi Kaldır</button>
+            </div>
+          </div>
+
+          <div class="history-table-wrap" id="custTableWrap">
+            <table class="history-table" id="custTable">
+              <thead>
+                <tr>
+                  <th class="col-check"><input type="checkbox" id="custSelectAll" onchange="toggleSelectAllCustomers(this.checked)"></th>
+                  <th class="col-fav"></th>
+                  <th data-sort="name" onclick="sortCustomersBy('name')">Ad / Firma</th>
+                  <th>İletişim</th>
+                  <th>Segment</th>
+                  <th data-sort="quotes" onclick="sortCustomersBy('quotes')">Teklif</th>
+                  <th data-sort="revenue" onclick="sortCustomersBy('revenue')">Ciro</th>
+                  <th data-sort="activity" onclick="sortCustomersBy('activity')">Son işlem</th>
+                  <th>İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="customerTableBody"></tbody>
+            </table>
+          </div>
+          <div class="history-cards" id="custCards" style="display:none;"></div>
+          <div class="history-empty" id="custEmpty" style="display:none;">
+            <div class="history-empty-icon">👥</div>
+            <p id="custEmptyText">Henüz müşteri yok.</p>
+            <div class="cust-empty-actions">
+              <button type="button" class="save-btn" onclick="startNewCustomer()">Yeni Müşteri</button>
+              <button type="button" class="filter-clear-btn" onclick="importCustomersFromQuotes()">Tekliflerden Aktar</button>
+            </div>
+          </div>
+          <div class="history-pager" id="custPager">
+            <button type="button" class="filter-clear-btn" id="custPrev" onclick="customerPageChange(-1)">← Önceki</button>
+            <span id="custPageInfo">Sayfa 1</span>
+            <button type="button" class="filter-clear-btn" id="custNext" onclick="customerPageChange(1)">Sonraki →</button>
+            <select id="custPageSize" onchange="onCustomerPageSizeChange()">
+              <option value="15">15 / sayfa</option>
+              <option value="25" selected>25 / sayfa</option>
+              <option value="50">50 / sayfa</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid" id="customerFormSection" style="margin-top:18px;">
+          <div>
+            <div class="card" id="customerFormCard">
+              <h3 id="customerFormTitle">Yeni Müşteri</h3>
+              <p class="backup-desc">Profil bilgileri tekliflerle otomatik eşleşir.</p>
+              <div class="row2">
+                <div class="field"><label>Ad / Firma *</label><input type="text" id="newCustName" placeholder="Müşteri veya firma adı"></div>
+                <div class="field"><label>Yetkili kişi</label><input type="text" id="newCustContact" placeholder="İlgili kişi"></div>
+              </div>
+              <div class="row2">
+                <div class="field"><label>Telefon</label><input type="text" id="newCustPhone" placeholder="0 (5xx) xxx xx xx"></div>
+                <div class="field"><label>2. Telefon</label><input type="text" id="newCustPhone2" placeholder="Opsiyonel"></div>
+              </div>
+              <div class="row2">
+                <div class="field"><label>E-posta</label><input type="email" id="newCustEmail" placeholder="ornek@firma.com"></div>
+                <div class="field"><label>Segment</label>
+                  <select id="newCustSegment">
+                    <option value="">—</option>
+                    <option value="vip">VIP</option>
+                    <option value="periodic">Periyodik</option>
+                    <option value="once">Tek Seferlik</option>
+                    <option value="new">Yeni</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field"><label>Adres</label><input type="text" id="newCustAddress" placeholder="Hizmet adresi"></div>
+              <div class="row2">
+                <div class="field"><label>Vergi Dairesi</label><input type="text" id="newCustTaxOffice"></div>
+                <div class="field"><label>Vergi No</label><input type="text" id="newCustTaxNo"></div>
+              </div>
+              <div class="field"><label>Etiketler (virgülle)</label><input type="text" id="newCustTags" placeholder="site, villa, kurumsal"></div>
+              <div class="field"><label>Takip notu</label><textarea id="newCustNotes" placeholder="Opsiyonel not"></textarea></div>
+              <div class="field"><label>Son iletişim</label><input type="date" id="newCustLastContact"></div>
+              <div class="inv-form-actions">
+                <button type="button" class="save-btn" id="custSaveBtn" onclick="saveCustomerForm()">Müşteri Kaydet</button>
+                <button type="button" class="filter-clear-btn" id="custCancelEdit" style="display:none;" onclick="cancelCustomerEdit()">İptal</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <h3>Hızlı İpuçları</h3>
+              <p class="backup-desc">Satıra tıklayarak detay açılır. ★ favori, etiket ve arşiv ile segmentasyon yapın. “Tekliflerden Aktar” mevcut teklif müşterilerini rehbere ekler. Yinelenenleri birleştirerek çift kaydı temizleyin.</p>
+              <div class="line"><span>Rehber</span><span id="custTipCount">0</span></div>
+              <div class="line"><span>Pasif (90g+)</span><span id="custTipInactive">0</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SETTINGS -->
+      <div id="tab-settings" class="tab-panel">
+        <div class="settings-nav" id="settingsNav">
+          <button type="button" class="settings-nav-btn active" data-set="firma" onclick="showSettingsSection('firma', this)">Firma</button>
+          <button type="button" class="settings-nav-btn" data-set="defaults" onclick="showSettingsSection('defaults', this)">Varsayılanlar</button>
+          <button type="button" class="settings-nav-btn" data-set="templates" onclick="showSettingsSection('templates', this)">Şablonlar</button>
+          <button type="button" class="settings-nav-btn" data-set="pdf" onclick="showSettingsSection('pdf', this)">PDF Metinleri</button>
+          <button type="button" class="settings-nav-btn" data-set="data" onclick="showSettingsSection('data', this)">Veri &amp; Yedek</button>
+          <button type="button" class="settings-nav-btn" data-set="security" onclick="showSettingsSection('security', this)">Güvenlik</button>
+          <button type="button" class="settings-nav-btn" data-set="system" onclick="showSettingsSection('system', this)">Sistem</button>
+        </div>
+
+        <div class="settings-section active" id="set-sec-firma">
+          <div class="firma-screen">
+            <div class="firma-hero card">
+              <div class="firma-hero-main">
+                <div class="sys-hero-badge ok">Marka kimliği</div>
+                <h3 class="sys-hero-title">Firma Bilgileri</h3>
+                <p class="sys-hero-sub">PDF tekliflerdeki üst bant, logo ve iletişim şeridi buradan beslenir</p>
+              </div>
+              <div class="firma-hero-actions">
+                <button type="button" class="save-btn" onclick="saveSettings()">Firma Bilgilerini Kaydet</button>
+              </div>
+            </div>
+
+            <div class="firma-layout">
+              <div class="firma-forms">
+                <div class="card sys-card">
+                  <h3>Kimlik</h3>
+                  <div class="field"><label>Firma adı</label>
+                    <input type="text" id="setCompanyName" value="ZÜMRÜT VADİ TEMİZLİK" oninput="previewSettingsDebounced()">
+                  </div>
+                  <div class="field"><label>Slogan</label>
+                    <input type="text" id="setSlogan" placeholder="Şeffaf Operasyonel Fiyatlandırma" oninput="previewSettingsDebounced()">
+                  </div>
+                </div>
+
+                <div class="card sys-card">
+                  <h3>İletişim</h3>
+                  <div class="row2">
+                    <div class="field"><label>Telefon</label>
+                      <input type="text" id="setPhone" placeholder="0 (212) xxx xx xx" oninput="previewSettingsDebounced()">
+                    </div>
+                    <div class="field"><label>E-posta</label>
+                      <input type="text" id="setEmail" placeholder="info@zumrutvadi.com" oninput="previewSettingsDebounced()">
+                    </div>
+                  </div>
+                  <div class="field"><label>Adres</label>
+                    <input type="text" id="setAddress" placeholder="Örn. Sarıyer / İstanbul" oninput="previewSettingsDebounced()">
+                  </div>
+                  <div class="field"><label>IBAN</label>
+                    <input type="text" id="setIban" placeholder="TR00 …" oninput="previewSettingsDebounced()">
+                  </div>
+                </div>
+
+                <div class="card sys-card">
+                  <h3>Vergi</h3>
+                  <div class="row2">
+                    <div class="field"><label>Vergi dairesi</label>
+                      <input type="text" id="setTaxOffice" placeholder="Örn. Sarıyer V.D." oninput="previewSettingsDebounced()">
+                    </div>
+                    <div class="field"><label>Vergi no</label>
+                      <input type="text" id="setTaxNo" placeholder="0000000000" oninput="previewSettingsDebounced()">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="firma-side">
+                <div class="card settings-preview-card firma-preview-card">
+                  <div class="firma-preview-head">
+                    <h3>Canlı PDF önizleme</h3>
+                    <span class="sys-chip">Anlık</span>
+                  </div>
+
+                  <div class="firma-pdf-mini" id="settingsBrandPreview">
+                    <div class="firma-pdf-banner">
+                      <div class="sbp-logo" id="sbpLogo">💎</div>
+                      <div class="firma-pdf-brand">
+                        <div class="sbp-name" id="sbpName">ZÜMRÜT VADİ TEMİZLİK</div>
+                        <div class="sbp-slogan" id="sbpSlogan">Şeffaf Operasyonel Fiyatlandırma Sistemi</div>
+                      </div>
+                    </div>
+                    <div class="firma-pdf-bar">
+                      <div><span>Tel</span><b id="sbpPhone">—</b></div>
+                      <div><span>E-posta</span><b id="sbpEmail">—</b></div>
+                      <div><span>Adres</span><b id="sbpAddress">—</b></div>
+                      <div><span>IBAN</span><b id="sbpIban">—</b></div>
+                      <div id="sbpTaxWrap"><span>Vergi</span><b id="sbpTax">—</b></div>
+                    </div>
+                    <div class="firma-pdf-ghost">
+                      <i></i><i></i><i></i>
+                    </div>
+                  </div>
+                  <p class="data-card-hint" id="sbpMeta" style="display:none;">—</p>
+                  <p class="data-card-hint">Üst bant + alt iletişim şeridi teklif PDF’lerinde böyle görünür.</p>
+                </div>
+
+                <div class="card sys-card firma-logo-card">
+                  <h3>Logo</h3>
+                  <p class="data-card-hint">Kare PNG/JPG · max ~2MB · PDF ve uygulama başlığında kullanılır</p>
+                  <label class="upload-box firma-upload" for="logoInput">
+                    <div class="upload-preview" id="logoPreview">💎</div>
+                    <div class="firma-upload-copy">
+                      <b>Logo yüklemek için tıklayın</b>
+                      <span>PNG / JPG · kare oran önerilir</span>
+                    </div>
+                    <input type="file" id="logoInput" accept="image/*" onchange="handleLogo(event)">
+                  </label>
+                  <button type="button" class="filter-clear-btn" style="margin-top:10px;" onclick="removeLogo()">Logoyu Kaldır</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section" id="set-sec-defaults">
+          <div class="def-screen">
+            <div class="def-hero card">
+              <div class="def-hero-main">
+                <div class="sys-hero-badge ok">Varsayılanlar</div>
+                <h3 class="sys-hero-title">Teklif Varsayılanları</h3>
+                <p class="sys-hero-sub">Yeni belgelerde otomatik dolacak değerler · hedefler kârlılık ekranına da yansır</p>
+                <div class="def-summary" id="defSummaryChips"></div>
+              </div>
+              <div class="def-hero-actions">
+                <button type="button" class="save-btn" onclick="saveSettings()">Varsayılanları Kaydet</button>
+                <button type="button" class="filter-clear-btn" onclick="applyDefaultsToNewQuote()">Yeni Teklife Uygula</button>
+              </div>
+            </div>
+
+            <div class="def-grid">
+              <div class="card sys-card">
+                <h3>Vergi &amp; ödeme</h3>
+                <div class="row2">
+                  <div class="field"><label>KDV oranı (%)</label>
+                    <input type="number" id="setKdvRate" value="20" min="0" max="100" oninput="previewSettingsDebounced(); refreshDefaultsSummary()">
+                  </div>
+                  <div class="field"><label>KDV modu</label>
+                    <select id="setKdvMode" onchange="refreshDefaultsSummary()">
+                      <option value="haric">KDV Hariç</option>
+                      <option value="dahil">KDV Dahil</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="row2">
+                  <div class="field"><label>Kapora (%)</label>
+                    <input type="number" id="setDepositPct" value="30" min="0" max="100" oninput="refreshDefaultsSummary()">
+                  </div>
+                  <div class="field"><label>Ödeme yöntemi</label>
+                    <select id="setPaymentMethod" onchange="refreshDefaultsSummary()">
+                      <option>Havale / EFT</option>
+                      <option>Nakit</option>
+                      <option>Kredi Kartı</option>
+                      <option>Çek</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field"><label>Varsayılan gündelikçi komisyonu (₺)</label>
+                  <input type="number" id="setWorkerCommission" min="0" step="1" value="500" oninput="refreshDefaultsSummary()">
+                </div>
+              </div>
+
+              <div class="card sys-card">
+                <h3>Belge durumları</h3>
+                <div class="row2">
+                  <div class="field"><label>Teklif geçerlilik (gün)</label>
+                    <input type="number" id="setValidity" value="7" min="1" oninput="refreshDefaultsSummary()">
+                  </div>
+                  <div class="field"><label>Varsayılan teklif durumu</label>
+                    <select id="setQuoteStatus" onchange="refreshDefaultsSummary()">
+                      <option>Taslak</option>
+                      <option>PDF Hazır</option>
+                      <option>Gönderildi</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card sys-card">
+                <h3>Hedefler &amp; fiyat</h3>
+                <div class="row2">
+                  <div class="field"><label>Hedef kâr / iş (₺)</label>
+                    <input type="number" id="setTargetProfit" value="15000" min="15000" step="500" oninput="refreshDefaultsSummary()">
+                  </div>
+                  <div class="field"><label>Varsayılan aylık iş tahmini</label>
+                    <input type="number" id="setMonthlyJobsHint" value="5" min="5" oninput="refreshDefaultsSummary()">
+                  </div>
+                </div>
+                <div class="row2">
+                  <div class="field"><label>Aylık iş hedefi</label>
+                    <input type="number" id="setMonthGoalJobs" value="5" min="1" oninput="refreshDefaultsSummary()">
+                  </div>
+                  <div class="field"><label>Aylık net kâr hedefi (₺)</label>
+                    <input type="number" id="setMonthGoalNet" value="75000" min="0" step="1000" oninput="refreshDefaultsSummary()">
+                  </div>
+                </div>
+              </div>
+
+              <div class="card sys-card">
+                <h3>Numaratör</h3>
+                <p class="data-card-hint">Bir sonraki belgede kullanılacak otomatik numaralar (salt okunur)</p>
+                <div class="row2">
+                  <div class="field"><label>Sonraki teklif no</label><input type="text" id="setNextQuoteNo" readonly></div>
+                </div>
+                <div class="def-num-pills">
+                  <span class="tpl-chip accent" id="defNextQuotePill">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section" id="set-sec-templates">
+          <div class="tpl-screen">
+            <div class="tpl-hero card">
+              <div class="tpl-hero-main">
+                <div class="sys-hero-badge ok" id="tplHeroBadge">Şablonlar hazır</div>
+                <h3 class="sys-hero-title">Fiyat Şablonları</h3>
+                <p class="sys-hero-sub">Teklif ekranında tek tıkla uygulanan kalem paketleri</p>
+                <div class="data-hero-meta">
+                  <div>
+                    <span class="data-meta-label">Şablon</span>
+                    <b id="tplCountLabel">0</b>
+                  </div>
+                  <div>
+                    <span class="data-meta-label">Ort. tutar</span>
+                    <b id="tplAvgLabel">₺0</b>
+                  </div>
+                </div>
+              </div>
+              <div class="tpl-hero-actions">
+                <button type="button" class="filter-clear-btn accent-btn" onclick="startNewTemplateForm()">+ Yeni şablon</button>
+                <button type="button" class="filter-clear-btn" onclick="migrateLegacyTemplates()">Eski → yeni</button>
+              </div>
+            </div>
+
+            <div class="tpl-layout">
+              <div class="card tpl-list-card">
+                <div class="tpl-list-head">
+                  <h3>Kayıtlı şablonlar</h3>
+                  <span class="history-count" id="tplListMeta">0 adet</span>
+                </div>
+                <div id="templateList" class="template-list"></div>
+              </div>
+
+              <div class="card tpl-form-card">
+                <h3 id="tplFormTitle">Yeni Şablon</h3>
+                <p class="data-card-hint" id="tplFormHint">Hizmet seçince kalemler katalogdan otomatik dolar.</p>
+                <div class="field"><label>Şablon adı</label>
+                  <input type="text" id="tplName" placeholder="Örn. 2+1 Ev Temizliği" oninput="refreshTplFormPreviewMeta()">
+                </div>
+                <div class="field"><label>Hizmet türü</label>
+                  <select id="tplService" onchange="onTplServiceChange()"></select>
+                </div>
+                <div class="row2">
+                  <div class="field"><label>Personel</label>
+                    <input type="number" id="tplStaff" min="1" value="2" oninput="onTplServiceChange()">
+                  </div>
+                  <div class="field"><label>Hedef tutar (₺)</label>
+                    <input type="number" id="tplTarget" min="0" value="0" oninput="onTplServiceChange()">
+                  </div>
+                </div>
+
+                <div class="tpl-preview-box">
+                  <div class="tpl-preview-top">
+                    <div>
+                      <span class="data-meta-label">Kalem önizleme</span>
+                      <b id="tplPreviewTitle">Hizmet seçin</b>
+                    </div>
+                    <div class="tpl-preview-total">
+                      <span>Toplam</span>
+                      <strong id="tplPreviewTotal">₺0</strong>
+                    </div>
+                  </div>
+                  <div id="tplItemsPreview" class="tpl-items-preview muted-cell">Hizmet seçince kalemler burada listelenir.</div>
+                </div>
+
+                <div class="tpl-form-actions">
+                  <button type="button" class="save-btn" id="tplSaveBtn" onclick="saveTemplateForm()">Şablon Kaydet</button>
+                  <button type="button" class="filter-clear-btn" id="tplCancelEdit" style="display:none;" onclick="cancelTemplateEdit()">İptal</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section" id="set-sec-pdf">
+          <div class="pdf-texts-screen">
+            <div class="card pdf-texts-form">
+              <h3>PDF Metinleri</h3>
+              <p class="data-card-hint">Teklif PDF’lerinde görünen şerit ve alt yazılar. Değiştikçe sağda önizlenir.</p>
+
+              <div class="field">
+                <label>Teklif alt yazısı</label>
+                <textarea id="setQuoteFooter" rows="4" placeholder="Bu teklif {validity} gün geçerlidir. {company}…" oninput="onPdfTextsInput()"></textarea>
+                <span class="pdf-texts-hint">Değişkenler: <code>{validity}</code> · <code>{company}</code></span>
+              </div>
+              <div class="field">
+                <label>PDF şerit notu <span class="muted-cell">(opsiyonel)</span></label>
+                <input type="text" id="setPdfRibbon" placeholder="Premium Hizmet" oninput="onPdfTextsInput()">
+              </div>
+              <button type="button" class="save-btn" onclick="saveSettings()">PDF Metinlerini Kaydet</button>
+            </div>
+
+            <div class="card pdf-texts-preview-card">
+              <div class="pdf-texts-preview-head">
+                <h3>Önizleme</h3>
+                <div class="segmented pdf-texts-tabs">
+                  <button type="button" class="active" id="pdfPrevQuoteBtn" onclick="setPdfTextsPreviewMode('quote')">Teklif</button>
+                </div>
+              </div>
+
+              <div class="pdf-mini" id="pdfTextsMini">
+                <div class="pdf-mini-banner">
+                  <div class="pdf-mini-brand">
+                    <b id="pdfPrevCompany">ZÜMRÜT VADİ TEMİZLİK</b>
+                    <span id="pdfPrevSlogan">Şeffaf Hizmet Politikası</span>
+                  </div>
+                  <div class="pdf-mini-ribbon" id="pdfPrevRibbon">Premium Hizmet</div>
+                </div>
+                <div class="pdf-mini-body">
+                  <div class="pdf-mini-meta">
+                    <span id="pdfPrevDocLabel">Teklif</span>
+                    <b id="pdfPrevDocNo">ZV-2026-001</b>
+                  </div>
+                  <div class="pdf-mini-lines" aria-hidden="true">
+                    <i></i><i></i><i></i>
+                  </div>
+                  <p class="pdf-mini-footer" id="pdfPrevFooter">Alt yazı burada görünür…</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section" id="set-sec-data">
+          <div class="data-screen">
+            <div class="data-hero card">
+              <div class="data-hero-main">
+                <div class="sys-hero-badge" id="dataHealthBadge">Kontrol ediliyor…</div>
+                <h3 class="sys-hero-title">Veri &amp; Yedek</h3>
+                <p class="sys-hero-sub">Tüm kayıtlar bu bilgisayarda · yedek al, geri yükle, dışa aktar</p>
+                <div class="data-hero-meta">
+                  <div>
+                    <span class="data-meta-label">Toplam boyut</span>
+                    <b id="dataSizeLabel">—</b>
+                  </div>
+                  <div>
+                    <span class="data-meta-label">Son yedek</span>
+                    <b id="lastBackupInfo">—</b>
+                  </div>
+                </div>
+                <p class="backup-desc" id="backupSummary" style="display:none;">Yedek özeti yükleniyor…</p>
+              </div>
+              <div class="data-hero-actions">
+                <button type="button" class="save-btn" onclick="exportBackup()">Tam Yedek Al</button>
+                <button type="button" class="backup-restore-btn" onclick="importBackup()">Geri Yükle</button>
+                <button type="button" class="filter-clear-btn" onclick="refreshDataHealth()">Yenile</button>
+                <button type="button" class="filter-clear-btn" onclick="openDataFolder()">Veri Klasörü</button>
+              </div>
+            </div>
+
+            <div class="sys-pulse" id="dataPulseGrid"></div>
+
+            <div class="sys-grid">
+              <div class="card sys-card">
+                <h3>Seçmeli dışa aktarma</h3>
+                <p class="data-card-hint">Tek bir veri türünü JSON olarak kaydet</p>
+                <div class="data-export-grid">
+                  <button type="button" class="filter-clear-btn" onclick="exportPartialBackup('quotes')">Teklifler</button>
+                  <button type="button" class="filter-clear-btn" onclick="exportPartialBackup('customers')">Müşteriler</button>
+                  <button type="button" class="filter-clear-btn" onclick="exportPartialBackup('expenses')">Giderler</button>
+                  <button type="button" class="filter-clear-btn" onclick="exportPartialBackup('jobs')">İşler</button>
+                  <button type="button" class="filter-clear-btn" onclick="exportPartialBackup('overheads')">Sabit giderler</button>
+                  <button type="button" class="filter-clear-btn" onclick="exportPartialBackup('workers')">Gündelikçiler</button>
+                  <button type="button" class="filter-clear-btn" onclick="exportPartialBackup('workerVisits')">Gündelikçi görevler</button>
+                </div>
+              </div>
+
+              <div class="card sys-card">
+                <h3>Depolama &amp; sağlık</h3>
+                <div id="dataHealthBox" class="data-health sys-lines"></div>
+                <div class="sys-path" id="dataPathLabel">—</div>
+                <div class="data-danger-zone">
+                  <div>
+                    <b>Tehlikeli alan</b>
+                    <span>Tüm yerel veriyi kalıcı olarak siler</span>
+                  </div>
+                  <button type="button" class="filter-clear-btn del-bulk" onclick="resetAllLocalData()">Tüm Veriyi Sıfırla</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section" id="set-sec-security">
+          <div class="sys-screen">
+            <div class="card sys-card">
+              <h3>Uygulama şifresi</h3>
+              <p class="data-card-hint">Açılış kilidinde kullanılan şifreyi değiştirin</p>
+              <div class="row2" style="margin-top:12px;">
+                <div class="field">
+                  <label for="pinCurrent">Mevcut şifre</label>
+                  <input id="pinCurrent" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="current-password" placeholder="••••">
+                </div>
+                <div class="field">
+                  <label for="pinNew">Yeni şifre</label>
+                  <input id="pinNew" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="new-password" placeholder="••••">
+                </div>
+              </div>
+              <div class="field">
+                <label for="pinNewConfirm">Yeni şifre (tekrar)</label>
+                <input id="pinNewConfirm" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="new-password" placeholder="••••">
+              </div>
+              <div class="history-header-actions" style="margin-top:12px;">
+                <button type="button" class="save-btn" onclick="changeAppPin()">Şifreyi Kaydet</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section" id="set-sec-system">
+          <div class="sys-screen">
+            <div class="sys-hero card">
+              <div class="sys-hero-main">
+                <div class="sys-hero-badge" id="sysHealthBadge">Kontrol ediliyor…</div>
+                <h3 class="sys-hero-title">Zümrüt Vadi Teklif Sihirbazı</h3>
+                <p class="sys-hero-sub">iOS · Capacitor · yerel veri · çevrimdışı çalışır</p>
+                <div class="sys-version-row">
+                  <span class="sys-version" id="sysVersion">—</span>
+                  <span class="sys-version-tag" id="sysBuildTag">Sürüm</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card sys-card">
+              <h3>Ortam</h3>
+              <div class="sys-lines" id="sysEnvLines">
+                <div class="line"><span>Yükleniyor…</span><span>—</span></div>
+              </div>
+            </div>
+
+            <div class="card sys-card sys-changelog-card">
+              <div class="sys-changelog-head">
+                <h3 id="sysChangelogTitle">Bu sürümde</h3>
+                <span class="sys-chip" id="sysChangelogChip">v4.15</span>
+              </div>
+              <ul class="sys-changelog" id="sysChangelogList">
+                <li>Gündelikçi aylık takvim · kişi filtresi · gün seçerek görev</li>
+                <li>Çakışma uyarısı · kişi renkleri · aylık ödeme kapanışı · tekrarlayan iş</li>
+                <li>Kârlılık koçu · taban fiyat · fiyat önerisi</li>
+                <li>Yazma performansı: önizleme debounce · daha hafif kayıt I/O</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PDF PREVIEW (yalnızca Teklif sekmesinde görünür) -->
+      <div id="quotePdfSection" style="display:none;">
+      <p class="section-title" style="margin-top:26px;">PDF Çıktısı Önizlemesi — Premium Teklif Tasarımı</p>
+      <div class="pdf-preview pdf-a4" id="pdfPreview">
+        <div class="pdf-banner">
+          <div class="pdf-logo" id="pdfLogo">💎</div>
+          <div class="pdf-banner-text">
+            <h2 id="pdfCompanyName">ZÜMRÜT VADİ TEMİZLİK</h2>
+            <p id="pdfBannerSlogan">Şeffaf Hizmet Politikası</p>
+          </div>
+          <div class="ribbon" id="pdfRibbon">Premium Hizmet</div>
+          <div class="pdf-banner-accent"></div>
+        </div>
+        <div class="pdf-body">
+          <div class="pdf-meta-grid">
+            <div class="pdf-meta-card">
+              <div class="pdf-meta-title">Belge Bilgisi</div>
+              <div class="pdf-kv"><span>Teklif No</span><b id="pdf-quote-no">ZV-2026-001</b></div>
+              <div class="pdf-kv"><span>Tarih</span><b id="pdf-date">01.07.2026</b></div>
+              <div class="pdf-kv"><span>Geçerlilik</span><b id="pdf-validity-inline">7 gün</b></div>
+              <div class="pdf-kv"><span>Son Geçerlilik</span><b id="pdf-validity-until">—</b></div>
+            </div>
+            <div class="pdf-meta-card">
+              <div class="pdf-meta-title">Müşteri</div>
+              <div class="pdf-kv"><span>Ad / Firma</span><b id="pdf-client">Ayşe Yılmaz</b></div>
+              <div class="pdf-kv" id="pdf-phone-row"><span>Telefon</span><b id="pdf-phone">—</b></div>
+              <div class="pdf-kv"><span>Adres</span><b id="pdf-address">—</b></div>
+            </div>
+          </div>
+
+          <div class="pdf-scope-wrap">
+            <div class="pdf-section-label">Hizmet Kapsamı</div>
+            <div class="pdf-scope" id="pdf-scope"></div>
+            <div class="pdf-periodic" id="pdf-periodic" style="display:none;"></div>
+          </div>
+
+          <div class="pdf-notes" id="pdf-notes-section" style="display:none;">
+            <div class="pdf-section-label">Hizmet Detayları / Özel Notlar</div>
+            <p id="pdf-notes"></p>
+          </div>
+
+          <div class="pdf-table-wrap">
+          <table class="pdf-table">
+            <thead>
+              <tr>
+                <th>Hizmet Kalemi Açıklaması</th>
+                <th>Tutar (TL)</th>
+              </tr>
+            </thead>
+              <tbody id="pdf-lines-body"></tbody>
+            <tbody>
+                <tr id="pdf-subtotal-row" class="pdf-subtotal-row">
+                  <td>Ara Toplam</td>
+                  <td id="pdf-subtotal">0,00 ₺</td>
+              </tr>
+              <tr id="pdf-discount-row" class="pdf-discount-row" style="display:none;">
+                <td id="pdf-discount-label">İndirim</td>
+                <td id="pdf-discount">−0,00 ₺</td>
+              </tr>
+              <tr>
+                <td id="pdf-kdv-label">KDV (%20)</td>
+                <td id="pdf-kdv">0,00 ₺</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+
+          <div class="pdf-total-band">
+            <div>
+              <div class="pdf-total-label">GENEL TOPLAM</div>
+              <div class="pdf-total-hint">KDV dahil nihai tutar</div>
+            </div>
+            <div class="pdf-total-amount" id="pdf-total">4.800,00 ₺</div>
+          </div>
+
+          <div class="pdf-pay-grid">
+            <div class="pdf-pay-card">
+              <span>Ödeme Yöntemi</span>
+              <b id="pdf-payment-method">Nakit</b>
+            </div>
+            <div class="pdf-pay-card">
+              <span>Kapora (<span id="pdf-deposit-pct">30</span>%)</span>
+              <b id="pdf-deposit">0,00 ₺</b>
+            </div>
+            <div class="pdf-pay-card accent">
+              <span>Kalan Bakiye</span>
+              <b id="pdf-remaining">0,00 ₺</b>
+            </div>
+          </div>
+
+          <div class="pdf-signatures">
+            <div class="sig-box">
+              <div class="sig-space"></div>
+              <b id="pdf-sig-company">Zümrüt Vadi Temizlik</b>
+              <span>Yetkili İmza &amp; Kaşe</span>
+            </div>
+            <div class="sig-box">
+              <div class="sig-space"></div>
+              <b id="pdf-sig-client">Ayşe Yılmaz</b>
+              <span>Müşteri Onayı</span>
+            </div>
+          </div>
+
+          <div class="pdf-contact-bar">
+            <span><b>Adres</b> <span id="pdf-bar-address">—</span></span>
+            <span class="pdf-sep">·</span>
+            <span><b>Tel</b> <span id="pdf-bar-phone">—</span></span>
+            <span class="pdf-sep">·</span>
+            <span><b>E-posta</b> <span id="pdf-bar-email">—</span></span>
+            <span id="pdf-bar-tax-wrap" style="display:none;"><span class="pdf-sep">·</span><b>Vergi</b> <span id="pdf-bar-tax-office">—</span> / <span id="pdf-bar-tax-no">—</span></span>
+            <span class="pdf-sep">·</span>
+            <span class="pdf-iban"><b>IBAN</b> <span id="pdf-bar-iban">—</span></span>
+          </div>
+
+          <p class="pdf-footer" id="pdf-footer">Bu teklif düzenleme tarihinden itibaren 7 gün geçerlidir.</p>
+        </div>
+        <div class="watermark">💎</div>
+      </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="quotePreviewModal" style="display:none;" onclick="if(event.target===this)closeQuotePreview()">
+    <div class="modal-sheet history-preview-sheet" role="dialog" aria-modal="true">
+      <div class="modal-sheet-head">
+        <h3 id="qpTitle">Teklif Önizleme</h3>
+        <button type="button" class="filter-clear-btn" onclick="closeQuotePreview()">Kapat</button>
+      </div>
+      <div class="qp-body" id="qpBody"></div>
+      <div class="qp-actions" id="qpActions"></div>
+    </div>
+  </div>
+
+  
+
+  
+
+  <div class="modal-overlay" id="customerDetailModal" style="display:none;" onclick="if(event.target===this)closeCustomerDetail()">
+    <div class="modal-sheet history-preview-sheet cust-detail-sheet" role="dialog" aria-modal="true">
+      <div class="modal-sheet-head">
+        <h3 id="custDetailTitle">Müşteri Detayı</h3>
+        <button type="button" class="filter-clear-btn" onclick="closeCustomerDetail()">Kapat</button>
+      </div>
+      <div class="qp-body" id="custDetailBody"></div>
+      <div class="qp-actions" id="custDetailActions"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="customerMergeModal" style="display:none;" onclick="if(event.target===this)closeCustomerMerge()">
+    <div class="modal-sheet" role="dialog" aria-modal="true">
+      <div class="modal-sheet-head">
+        <h3>Yinelenen Müşteriler</h3>
+        <button type="button" class="filter-clear-btn" onclick="closeCustomerMerge()">Kapat</button>
+      </div>
+      <div id="customerMergeBody"></div>
+    </div>
+  </div>
+
+  <!-- Markalı rapor PDF şablonu (teklif formatı) -->
+  <div id="brandReportSection" aria-hidden="true" style="position:fixed;left:-10000px;top:0;width:794px;pointer-events:none;">
+    <div class="pdf-preview pdf-a4 brand-report" id="brandReportPreview">
+      <div class="pdf-banner">
+        <div class="pdf-logo" id="brLogo">💎</div>
+        <div class="pdf-banner-text">
+          <h2 id="brCompanyName">ZÜMRÜT VADİ TEMİZLİK</h2>
+          <p id="brBannerSlogan">Şeffaf Hizmet Politikası</p>
+        </div>
+        <div class="ribbon" id="brRibbon">Kurumsal Rapor</div>
+        <div class="pdf-banner-accent"></div>
+      </div>
+      <div class="pdf-body">
+        <div class="br-title-block">
+          <div class="pdf-section-label" id="brDocLabel">Rapor</div>
+          <h3 id="brTitle">Başlık</h3>
+          <p id="brSubtitle"></p>
+        </div>
+        <div class="br-kpi-grid" id="brKpis"></div>
+        <div id="brSections"></div>
+        <div class="pdf-contact-bar">
+          <span><b>Adres</b> <span id="br-bar-address">—</span></span>
+          <span class="pdf-sep">·</span>
+          <span><b>Tel</b> <span id="br-bar-phone">—</span></span>
+          <span class="pdf-sep">·</span>
+          <span><b>E-posta</b> <span id="br-bar-email">—</span></span>
+          <span class="pdf-sep">·</span>
+          <span class="pdf-iban"><b>IBAN</b> <span id="br-bar-iban">—</span></span>
+        </div>
+        <p class="pdf-footer" id="brFooter">Zümrüt Vadi Temizlik — kurumsal özet</p>
+      </div>
+      <div class="watermark">💎</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">✅ Kaydedildi</div>
+
+  <!-- Capacitor API shim → sonra iş mantığı → mobil kabuk -->
+  <script src="js/storage-adapter.js"></script>
+  <script src="js/serviceCatalog.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/mobile-bridge.js"></script>
+</body>
+
+</html>

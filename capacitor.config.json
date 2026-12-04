@@ -1,0 +1,12 @@
+{
+  "appId": "com.zumrutvadi.teklifsihirbazi",
+  "appName": "Zümrüt Vadi Teklif",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "preferredContentMode": "mobile"
+  }
+}

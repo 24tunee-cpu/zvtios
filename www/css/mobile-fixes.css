@@ -1,0 +1,367 @@
+/* ═══════════════════════════════════════════
+   Mobil optimizasyon düzeltmeleri
+   Audit maddeleri 1–12
+   ═══════════════════════════════════════════ */
+
+/* ─── Global: yatay taşmayı kes ─── */
+body.is-mobile-app .content {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+body.is-mobile-app .tab-panel.active {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Toast nav/dock altında kalmasın */
+body.is-mobile-app .toast {
+  z-index: 12000;
+  bottom: calc(var(--mobile-nav-h) + var(--safe-bottom) + 16px);
+  left: 50%;
+  right: auto;
+  max-width: calc(100vw - 32px);
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 14px;
+}
+
+body.is-mobile-app.has-quote-dock .toast {
+  bottom: calc(var(--mobile-nav-h) + var(--safe-bottom) + 72px);
+}
+
+/* Modal bottom-nav üstünde */
+body.is-mobile-app .modal-overlay {
+  z-index: 11000;
+  padding: 12px;
+  padding-bottom: calc(12px + var(--safe-bottom));
+  align-items: flex-end;
+}
+
+body.is-mobile-app .modal-sheet {
+  width: 100%;
+  max-width: 100%;
+  max-height: min(88dvh, 860px);
+  border-radius: 18px 18px 12px 12px;
+  padding: 16px;
+  -webkit-overflow-scrolling: touch;
+}
+
+body.is-mobile-app .modal-sheet-head {
+  position: sticky;
+  top: 0;
+  background: var(--card);
+  z-index: 2;
+  padding-bottom: 8px;
+}
+
+@media (hover: none) {
+  body.is-mobile-app .card:hover,
+  body.is-mobile-app .history-row:hover,
+  body.is-mobile-app .history-quote-card:hover,
+  body.is-mobile-app .profit-job-card:hover,
+  body.is-mobile-app .cal-cell:hover,
+  body.is-mobile-app .dash-sched-item:hover,
+  body.is-mobile-app .dash-profit-job:hover,
+  body.is-mobile-app .worker-item:hover {
+    border-color: inherit;
+    background: inherit;
+    transform: none;
+  }
+}
+
+body.is-mobile-app #tab-create.active {
+  padding-bottom: 0;
+}
+
+body.is-mobile-app.has-quote-dock .content {
+  padding-bottom: calc(var(--mobile-nav-h) + var(--safe-bottom) + 84px);
+}
+
+body.is-mobile-app #quotePdfSection {
+  margin: 12px 0 0;
+  overflow: hidden;
+}
+
+/* Ekranda önizleme dar olabilir; yakalama anında A4 zorlanır */
+body.is-mobile-app:not(.pdf-capturing) #quotePdfSection .pdf-preview,
+body.is-mobile-app:not(.pdf-capturing) #quotePdfSection .pdf-a4 {
+  width: 100% !important;
+  max-width: 100% !important;
+  transform: none !important;
+}
+
+body.is-mobile-app.pdf-capturing #quotePdfSection,
+body.is-mobile-app.pdf-capturing #quotePdfSection .pdf-preview,
+body.is-mobile-app.pdf-capturing #quotePdfSection .pdf-a4 {
+  width: 794px !important;
+  max-width: 794px !important;
+  min-width: 794px !important;
+  transform: none !important;
+  overflow: visible !important;
+}
+
+/* ═══════════════════════════════════════════
+   1) TAKVİM — yatay taşma
+   ═══════════════════════════════════════════ */
+body.is-mobile-app #tab-schedule,
+body.is-mobile-app #tab-schedule .schedule-layout,
+body.is-mobile-app #tab-schedule .schedule-cal-card,
+body.is-mobile-app #tab-schedule .schedule-side-card {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+body.is-mobile-app #tab-schedule .schedule-layout {
+  overflow-x: hidden;
+}
+
+body.is-mobile-app #tab-schedule .schedule-cal-card,
+body.is-mobile-app #tab-schedule .schedule-side-card {
+  overflow-x: hidden;
+}
+
+body.is-mobile-app #tab-schedule .history-header,
+body.is-mobile-app #tab-schedule .history-summary,
+body.is-mobile-app #tab-schedule .cal-weekdays,
+body.is-mobile-app #tab-schedule .cal-grid {
+  min-width: 0;
+  max-width: 100%;
+}
+
+body.is-mobile-app #tab-schedule .history-header-actions {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+body.is-mobile-app #tab-schedule .history-summary {
+  grid-template-columns: 1fr 1fr !important;
+}
+
+body.is-mobile-app #tab-schedule .cal-cell {
+  min-width: 0;
+  overflow: hidden;
+}
+
+body.is-mobile-app #tab-schedule .cal-chip {
+  max-width: 100%;
+}
+
+/* ═══════════════════════════════════════════
+   2) KÂR — dönem + arama collapse’te görünsün
+   Genel kuralı ezip dönem (first-child) açık kalsın
+   ═══════════════════════════════════════════ */
+body.is-mobile-app #tab-profit .history-filters.mobile-filters-collapsed > .field:first-child {
+  display: block !important;
+}
+
+body.is-mobile-app #tab-profit .history-filters.mobile-filters-collapsed > .field.history-search {
+  display: block !important;
+}
+
+body.is-mobile-app #tab-profit .history-filters.mobile-filters-collapsed > .field:not(:first-child):not(.history-search),
+body.is-mobile-app #tab-profit .history-filters.mobile-filters-collapsed > .filter-clear-btn {
+  display: none !important;
+}
+
+/* Geçmiş/CRM: arama her zaman açık */
+body.is-mobile-app .history-filters.mobile-filters-collapsed > .field.history-search,
+body.is-mobile-app .cust-filters.mobile-filters-collapsed > .field.history-search {
+  display: block !important;
+}
+
+/* ═══════════════════════════════════════════
+   3) dashFrom / dashTo — iOS zoom önleme 16px
+   ═══════════════════════════════════════════ */
+body.is-mobile-app #tab-dashboard .dash-date-row input,
+body.is-mobile-app #dashFrom,
+body.is-mobile-app #dashTo,
+body.is-mobile-app #historyFrom,
+body.is-mobile-app #historyTo,
+body.is-mobile-app #profitFrom,
+body.is-mobile-app #profitTo {
+  font-size: 16px !important;
+  min-height: 44px;
+}
+
+/* ═══════════════════════════════════════════
+   4) Kâr tabloları — kırpma yerine kaydır
+   ═══════════════════════════════════════════ */
+body.is-mobile-app #tab-profit .pnl-table-wrap,
+body.is-mobile-app #tab-profit .history-table-wrap {
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+body.is-mobile-app #tab-profit .pnl-table-wrap table,
+body.is-mobile-app #tab-profit .history-table-wrap table {
+  min-width: 480px;
+}
+
+/* ═══════════════════════════════════════════
+   5) Kâr Düzenle / Sil — 44px dokunma
+   ═══════════════════════════════════════════ */
+body.is-mobile-app #tab-profit .actions button,
+body.is-mobile-app #tab-profit .history-actions button,
+body.is-mobile-app #tab-profit .profit-form-actions button,
+body.is-mobile-app #tab-profit .overhead-actions button,
+body.is-mobile-app #tab-profit button.mini-btn,
+body.is-mobile-app #tab-profit .filter-clear-btn,
+body.is-mobile-app #tab-history .history-actions button,
+body.is-mobile-app #tab-customers .history-actions button,
+body.is-mobile-app #tab-workers .history-actions button,
+body.is-mobile-app #tab-schedule .history-actions button {
+  min-height: 44px !important;
+  min-width: 44px;
+  padding: 10px 12px !important;
+  border-radius: 10px;
+  font-size: 13px !important;
+  font-weight: 600;
+}
+
+body.is-mobile-app #tab-profit .actions,
+body.is-mobile-app #tab-profit .history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: none;
+}
+
+/* ═══════════════════════════════════════════
+   6) CRM aksiyon şeridi — scroll + fade ipucu
+   ═══════════════════════════════════════════ */
+body.is-mobile-app #tab-customers .history-header-actions,
+body.is-mobile-app #tab-history .history-header-actions,
+body.is-mobile-app #tab-schedule .history-header-actions,
+body.is-mobile-app #tab-workers .history-header-actions {
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 28px), transparent 100%);
+}
+
+body.is-mobile-app #tab-customers .history-header-actions::-webkit-scrollbar,
+body.is-mobile-app #tab-history .history-header-actions::-webkit-scrollbar,
+body.is-mobile-app #tab-schedule .history-header-actions::-webkit-scrollbar,
+body.is-mobile-app #tab-workers .history-header-actions::-webkit-scrollbar,
+body.is-mobile-app #tab-settings .settings-nav::-webkit-scrollbar {
+  display: none;
+}
+
+body.is-mobile-app #tab-customers .history-header-actions {
+  padding-bottom: 4px;
+}
+
+body.is-mobile-app #tab-customers .view-toggle {
+  display: none !important;
+}
+
+/* ═══════════════════════════════════════════
+   7) Settings chip nav — scroll + fade
+   ═══════════════════════════════════════════ */
+body.is-mobile-app #tab-settings .settings-nav {
+  top: -2px;
+  margin-left: -2px;
+  margin-right: -2px;
+  padding-left: 2px;
+  padding-right: 2px;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 24px), transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 24px), transparent 100%);
+}
+
+/* Pasif sekmeleri hafiflet (display:none olanlar zaten boyanmaz; ek contain) */
+body.is-mobile-app .tab-panel:not(.active) {
+  content-visibility: hidden;
+  contain: strict;
+}
+
+body.is-mobile-app .tab-panel.active {
+  content-visibility: visible;
+  contain: layout style;
+}
+
+/* ═══════════════════════════════════════════
+   8) More sheet a11y yardımcı stiller
+   ═══════════════════════════════════════════ */
+.mobile-more-sheet {
+  overscroll-behavior: contain;
+}
+
+.mobile-more-sheet.open {
+  display: flex;
+}
+
+body.is-mobile-app.more-sheet-open {
+  overflow: hidden;
+}
+
+body.is-mobile-app.more-sheet-open .content {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+body.is-mobile-app .mobile-nav-btn[data-tab="more"][aria-expanded="true"] {
+  color: var(--m-accent);
+}
+
+/* ═══════════════════════════════════════════
+   9) Ölü sınıf yerine doğru worker sınıfı
+   ═══════════════════════════════════════════ */
+body.is-mobile-app #tab-workers .worker-item {
+  border-radius: 12px;
+  padding: 12px;
+  min-height: 56px;
+}
+
+/* ═══════════════════════════════════════════
+   11) Safe-area güçlendirme
+   ═══════════════════════════════════════════ */
+body.is-mobile-app .mobile-top-bar {
+  padding-top: max(8px, env(safe-area-inset-top, 0px));
+  padding-left: max(var(--m-pad), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--m-pad), env(safe-area-inset-right, 0px));
+}
+
+body.is-mobile-app .mobile-bottom-nav {
+  padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(2px, env(safe-area-inset-left, 0px));
+  padding-right: max(2px, env(safe-area-inset-right, 0px));
+}
+
+body.is-mobile-app.has-quote-dock .editing-banner {
+  margin-bottom: 8px;
+}
+
+body.is-mobile-app #tab-create #kdvHaricBtn,
+body.is-mobile-app #tab-create #kdvDahilBtn {
+  font-size: 12px;
+  padding: 8px 4px;
+}
+
+@supports (height: 100dvh) {
+  body.is-mobile-app .app-shell {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+}
+
+body.is-mobile-app .filter-clear-btn,
+body.is-mobile-app .mini-btn,
+body.is-mobile-app .view-toggle-btn {
+  -webkit-appearance: none;
+  appearance: none;
+}

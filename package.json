@@ -1,0 +1,29 @@
+{
+  "name": "zumrut-vadi-teklif-sihirbazi-ios",
+  "version": "1.0.0",
+  "description": "Zümrüt Vadi Teklif Sihirbazı — iOS (Capacitor)",
+  "private": true,
+  "scripts": {
+    "start": "npx --yes serve www -p 5173",
+    "build:web": "node scripts/sync-www.js",
+    "cap:sync": "npx cap sync",
+    "cap:ios": "npx cap open ios",
+    "cap:add:ios": "npx cap add ios"
+  },
+  "author": "Zümrüt Vadi Temizlik",
+  "license": "MIT",
+  "dependencies": {
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/filesystem": "^6.0.2",
+    "@capacitor/preferences": "^6.0.3",
+    "@capacitor/share": "^6.0.3",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^2.5.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/ios": "^6.2.0",
+    "typescript": "^7.0.2"
+  }
+}
