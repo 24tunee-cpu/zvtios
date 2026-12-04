@@ -97,14 +97,14 @@ body.is-mobile-app .tabs {
 .mobile-top-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 12px;
   min-height: var(--mobile-top-h);
-  padding: 8px var(--m-pad);
-  padding-top: max(8px, var(--safe-top));
+  padding: 10px var(--m-pad);
+  padding-top: max(10px, var(--safe-top));
   padding-left: max(var(--m-pad), var(--safe-left));
   padding-right: max(var(--m-pad), var(--safe-right));
-  background: rgba(12, 12, 12, 0.82);
+  background: rgba(12, 12, 12, 0.88);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid var(--m-border);
@@ -117,68 +117,38 @@ body.is-mobile-app .tabs {
 .mobile-top-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  min-width: 0;
+  width: 100%;
+}
+
+.mobile-top-wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
   min-width: 0;
 }
 
-.mobile-top-logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--m-surface-2);
-  border: 1px solid var(--m-border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.mobile-top-name {
+  font-family: "Outfit", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
   font-size: 18px;
-  line-height: 1;
-  flex-shrink: 0;
-  overflow: hidden;
-}
-
-.mobile-top-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.mobile-top-title {
-  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.2px;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: #f4f7f5;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.2;
 }
 
-.mobile-top-sub {
+.mobile-top-line {
+  font-family: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 11px;
-  color: #8e8e93;
-  margin-top: 1px;
-  letter-spacing: 0.1px;
-}
-
-.mobile-top-new {
-  flex-shrink: 0;
-  background: linear-gradient(180deg, #00c980 0%, #00a86b 100%);
-  color: #04140e;
-  border: none;
-  border-radius: 12px;
-  padding: 0 14px;
-  min-height: 40px;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  box-shadow: 0 4px 14px rgba(0, 168, 107, 0.35);
-  cursor: pointer;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-.mobile-top-new:active {
-  transform: scale(0.97);
-  opacity: 0.92;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #00c980;
+  line-height: 1;
 }
 
 /* ─── Alt navigasyon ─── */

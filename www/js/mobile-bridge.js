@@ -43,47 +43,21 @@
       bar.setAttribute('role', 'banner');
       bar.innerHTML = `
         <div class="mobile-top-brand">
-          <span class="mobile-top-logo" id="mobileHeaderLogo">💎</span>
-          <div>
-            <div class="mobile-top-title" id="mobileHeaderName">ZÜMRÜT VADİ</div>
-            <div class="mobile-top-sub">Teklif Sihirbazı · iOS</div>
+          <div class="mobile-top-wordmark">
+            <span class="mobile-top-name">Zümrüt Vadi</span>
+            <span class="mobile-top-line">Temizlik</span>
           </div>
         </div>
-        <button type="button" class="mobile-top-new" id="mobileNewQuoteBtn">＋ Yeni</button>
       `;
       const shell = $('.app-shell') || document.body;
       const content = $('.content');
       if (content && content.parentNode) content.parentNode.insertBefore(bar, content);
       else shell.insertBefore(bar, shell.firstChild);
-
-      $('#mobileNewQuoteBtn')?.addEventListener('click', () => {
-        if (typeof window.newQuote === 'function') window.newQuote();
-        goTab('create');
-      });
     }
-
-    syncMobileHeaderFromDesktop();
   }
 
   function syncMobileHeaderFromDesktop() {
-    const srcLogo = $('#headerLogo');
-    const dstLogo = $('#mobileHeaderLogo');
-    if (srcLogo && dstLogo) {
-      const img = srcLogo.querySelector('img');
-      if (img) {
-        dstLogo.innerHTML = '';
-        dstLogo.appendChild(img.cloneNode(true));
-      } else if (srcLogo.textContent.trim()) {
-        dstLogo.textContent = srcLogo.textContent.trim().slice(0, 2);
-      }
-    }
-    const srcName = $('#headerCompanyName');
-    const dstName = $('#mobileHeaderName');
-    if (srcName && dstName) {
-      const full = srcName.textContent.trim();
-      const short = full.split(/\s+/).filter(Boolean).slice(0, 2).join(' ');
-      dstName.textContent = short || 'ZÜMRÜT VADİ';
-    }
+    /* Üst marka sabit: Zümrüt Vadi Temizlik — logo/Yeni yok */
   }
 
   function tabButton(name) {
