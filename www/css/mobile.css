@@ -1249,32 +1249,47 @@ body.app-locked .toast {
   align-items: center;
   justify-content: center;
   padding: max(24px, env(safe-area-inset-top, 0px)) 24px max(24px, env(safe-area-inset-bottom, 0px));
-  background: #0e0e0e;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(0, 201, 128, 0.16) 0%, transparent 55%),
+    linear-gradient(180deg, #121212 0%, #0a0a0a 100%);
+  font-family: "Outfit", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
 }
 
 .app-lock-card {
-  width: min(100%, 340px);
+  width: min(100%, 360px);
   text-align: center;
 }
 
-.app-lock-mark {
-  font-size: 40px;
-  line-height: 1;
-  margin-bottom: 14px;
+.app-lock-brand {
+  margin: 0 0 28px;
 }
 
-.app-lock-title {
+.app-lock-brand-name {
   margin: 0;
-  font-size: 24px;
+  font-family: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: clamp(28px, 7.5vw, 36px);
   font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #f5f5f7;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: #f4f7f5;
+}
+
+.app-lock-brand-line {
+  margin: 10px 0 0;
+  font-family: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #00c980;
 }
 
 .app-lock-sub {
-  margin: 8px 0 28px;
+  margin: 0 0 26px;
   font-size: 14px;
+  font-weight: 400;
   color: #8e8e93;
+  letter-spacing: 0.01em;
 }
 
 .app-lock-label {
@@ -1284,19 +1299,23 @@ body.app-locked .toast {
   font-weight: 600;
   color: #8e8e93;
   margin-bottom: 8px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .app-lock-input {
   width: 100%;
   box-sizing: border-box;
-  min-height: 48px;
+  min-height: 52px;
   padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #1c1c1e;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(28, 28, 30, 0.92);
   color: #fff;
-  font-size: 20px;
-  letter-spacing: 0.35em;
+  font-family: "Outfit", -apple-system, sans-serif;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.4em;
   text-align: center;
   outline: none;
   -webkit-appearance: none;
@@ -1304,7 +1323,8 @@ body.app-locked .toast {
 }
 
 .app-lock-input:focus {
-  border-color: rgba(0, 201, 128, 0.65);
+  border-color: rgba(0, 201, 128, 0.7);
+  box-shadow: 0 0 0 3px rgba(0, 201, 128, 0.15);
 }
 
 .app-lock-error {
@@ -1315,15 +1335,18 @@ body.app-locked .toast {
 
 .app-lock-btn {
   width: 100%;
-  min-height: 48px;
-  margin-top: 16px;
+  min-height: 52px;
+  margin-top: 18px;
   border: none;
-  border-radius: 12px;
-  background: #00a86b;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #00c980 0%, #00a86b 100%);
   color: #04140e;
+  font-family: "Outfit", -apple-system, sans-serif;
   font-size: 16px;
   font-weight: 700;
+  letter-spacing: 0.02em;
   cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 168, 107, 0.28);
 }
 
 .app-lock-btn:active {

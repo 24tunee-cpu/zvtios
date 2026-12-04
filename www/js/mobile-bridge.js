@@ -706,8 +706,10 @@
     gate.setAttribute('aria-label', 'Uygulama kilidi');
     gate.innerHTML = `
       <div class="app-lock-card">
-        <div class="app-lock-mark" aria-hidden="true">💎</div>
-        <h1 class="app-lock-title">Zümrüt Vadi</h1>
+        <div class="app-lock-brand">
+          <p class="app-lock-brand-name">Zümrüt Vadi</p>
+          <p class="app-lock-brand-line">Temizlik</p>
+        </div>
         <p class="app-lock-sub">Devam etmek için şifre girin</p>
         <label class="app-lock-label" for="appLockPin">Şifre</label>
         <input
