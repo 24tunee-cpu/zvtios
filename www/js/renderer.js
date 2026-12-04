@@ -83,6 +83,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     updateDate();
     updateEditingBanner();
     renderDashboard();
+    window.__zvGetNotifContext = () => ({
+      quotes: allQuotes,
+      jobs: allJobs,
+      visits: allWorkerVisits,
+    });
+    window.ZVNotifications?.scheduleSyncSoon?.(900);
   } catch (err) {
     console.error('[boot] renderer init failed', err);
   }
@@ -522,6 +528,7 @@ function showSettingsSection(id, btn) {
   if (id === 'defaults') { updateNumeratorPreview(); refreshDefaultsSummary(); }
   if (id === 'system') renderSystemScreen();
   if (id === 'pdf') renderPdfTextsPreview();
+  if (id === 'notifications') window.ZVNotifications?.renderSettingsUI?.();
 }
 
 let pdfTextsPreviewMode = 'quote';
@@ -3038,7 +3045,15 @@ async function saveQuoteToHistory() {
     editingQuoteId = quoteId;
     editingQuoteNo = quoteNo;
     editingQuoteDate = quoteData.date;
-  quoteCounter++;
+    quoteCounter++;
+  }
+  try {
+    const idx = allQuotes.findIndex((q) => String(q.id) === String(quoteId));
+    if (idx >= 0) allQuotes[idx] = { ...allQuotes[idx], ...quoteData };
+    else allQuotes.unshift(quoteData);
+    window.ZVNotifications?.scheduleSyncSoon?.(500);
+  } catch (_) {
+    /* ignore */
   }
   return result;
 }
@@ -7536,6 +7551,7 @@ async function saveJobForm() {
   cancelJobForm();
   renderScheduleTab();
   renderDashboard();
+  window.ZVNotifications?.scheduleSyncSoon?.(400);
   showToast(existing ? '✅ İş güncellendi' : '✅ İş planlandı');
 }
 
@@ -8497,6 +8513,7 @@ async function saveWorkerVisitForm() {
   await loadWorkerVisits();
   cancelWorkerVisitForm();
   renderWorkersTab();
+  window.ZVNotifications?.scheduleSyncSoon?.(400);
   showToast(existing
     ? '✅ Görev güncellendi'
     : (saved > 1 ? `✅ ${saved} tekrarlayan görev eklendi` : '✅ Görev eklendi'));
@@ -8509,6 +8526,7 @@ async function deleteWorkerVisit(id) {
   if (String(editingWorkerVisitId) === String(id)) cancelWorkerVisitForm();
   await loadWorkerVisits();
   renderWorkersTab();
+  window.ZVNotifications?.scheduleSyncSoon?.(400);
   showToast('🗑 Görev silindi');
 }
 

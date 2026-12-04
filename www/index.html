@@ -1412,6 +1412,7 @@
           <button type="button" class="settings-nav-btn" data-set="pdf" onclick="showSettingsSection('pdf', this)">PDF Metinleri</button>
           <button type="button" class="settings-nav-btn" data-set="data" onclick="showSettingsSection('data', this)">Veri &amp; Yedek</button>
           <button type="button" class="settings-nav-btn" data-set="security" onclick="showSettingsSection('security', this)">Güvenlik</button>
+          <button type="button" class="settings-nav-btn" data-set="notifications" onclick="showSettingsSection('notifications', this)">Bildirimler</button>
           <button type="button" class="settings-nav-btn" data-set="system" onclick="showSettingsSection('system', this)">Sistem</button>
         </div>
 
@@ -1799,6 +1800,25 @@
           </div>
         </div>
 
+        <div class="settings-section" id="set-sec-notifications">
+          <div class="sys-screen">
+            <div class="card sys-card notif-hero-card">
+              <h3>Bildirimler</h3>
+              <p class="data-card-hint">İş, teklif ve ödeme hatırlatmaları — Apple tarzı yerel bildirimler. Veriler cihazında kalır.</p>
+              <p class="notif-perm-status" id="notifPermStatus">Durum kontrol ediliyor…</p>
+              <div class="history-header-actions" style="margin-top:12px;">
+                <button type="button" class="save-btn" onclick="ZVNotifications.enableFromSettings()">İzin Ver &amp; Senkronla</button>
+                <button type="button" class="filter-clear-btn" onclick="ZVNotifications.sync().then((r)=>showToast('Hatırlatmalar yenilendi ('+(r&&r.scheduled!=null?r.scheduled:0)+')')).catch(()=>showToast('Senkron başarısız'))">Yenile</button>
+              </div>
+            </div>
+            <div class="card sys-card notif-prefs-card">
+              <h3>Hatırlatma türleri</h3>
+              <div id="notifPrefsRoot" class="notif-prefs"></div>
+              <p class="data-card-hint" style="margin-top:14px;">Sessiz saatler: 21:00–08:00 arası planlanan uyarılar sabaha kaydırılır.</p>
+            </div>
+          </div>
+        </div>
+
         <div class="settings-section" id="set-sec-security">
           <div class="sys-screen">
             <div class="card sys-card">
@@ -2061,6 +2081,7 @@
   <!-- Capacitor API shim → sonra iş mantığı → mobil kabuk -->
   <script src="js/storage-adapter.js"></script>
   <script src="js/serviceCatalog.js"></script>
+  <script src="js/notifications.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/mobile-bridge.js"></script>
 </body>
