@@ -29,7 +29,8 @@ workflows:
         XCODE_SCHEME: App
         APP_STORE_APP_ID: "6842744973"
       node: 20
-      xcode: latest
+      # Capacitor 6 + Xcode 27 anında çökebiliyor; kararlı sürüm:
+      xcode: 16.4
       cocoapods: default
     scripts:
       - name: Install npm dependencies

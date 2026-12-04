@@ -1,4 +1,10 @@
-const invoke = (...args) => window.api.invoke(...args);
+const invoke = (...args) => {
+  if (!window.api || typeof window.api.invoke !== 'function') {
+    console.error('[invoke] window.api hazır değil', args[0]);
+    return Promise.resolve({ success: false, error: 'api-not-ready' });
+  }
+  return window.api.invoke(...args);
+};
 
 let discountType = 'percent';
 let kdvMode = 'haric';
@@ -50,32 +56,36 @@ let monthPnLCache = new Map();
 let pdfLibsPromise = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
-  initWindowChrome();
-  await loadSettings();
-  await Promise.all([
-    loadLogo(),
-    loadTemplates(),
-    loadQuotes({ skipRender: true }),
-    loadCustomers({ skipPicker: false, skipCrm: true }),
-    loadExpenses(),
-    loadJobs(),
-    loadOverheads(),
-    loadWorkers(),
-    loadWorkerVisits(),
-  ]);
-  allInvoices = [];
-  dataLoadedAt = Date.now();
-  rebuildLookupIndexes();
-  if (!lineItems.length) {
-    reloadServiceLineItems(false);
-  } else {
-    renderLineItems();
+  try {
+    initWindowChrome();
+    await loadSettings();
+    await Promise.all([
+      loadLogo(),
+      loadTemplates(),
+      loadQuotes({ skipRender: true }),
+      loadCustomers({ skipPicker: false, skipCrm: true }),
+      loadExpenses(),
+      loadJobs(),
+      loadOverheads(),
+      loadWorkers(),
+      loadWorkerVisits(),
+    ]);
+    allInvoices = [];
+    dataLoadedAt = Date.now();
+    rebuildLookupIndexes();
+    if (!lineItems.length) {
+      reloadServiceLineItems(false);
+    } else {
+      renderLineItems();
+    }
+    applyDefaultsToForm(true);
+    calc();
+    updateDate();
+    updateEditingBanner();
+    renderDashboard();
+  } catch (err) {
+    console.error('[boot] renderer init failed', err);
   }
-  applyDefaultsToForm(true);
-  calc();
-  updateDate();
-  updateEditingBanner();
-  renderDashboard();
 });
 
 function rebuildLookupIndexes() {
