@@ -81,10 +81,21 @@ workflows:
           echo "Build number → $NEW"
       - name: Build IPA
         script: |
+          set +e
           xcode-project build-ipa \
             --workspace "$XCODE_WORKSPACE" \
-            --scheme "$XCODE_SCHEME"
+            --scheme "$XCODE_SCHEME" \
+            --export-options-plist /Users/builder/export_options.plist \
+            --disable-xcpretty
+          STATUS=$?
+          if [ $STATUS -ne 0 ]; then
+            echo "======================= xcodebuild errors ======================="
+            grep -h -E "error:|errSec|Provisioning profile|entitlement|Code ?Sign|does not (support|contain)|requires a provisioning|No profile|No signing|doesn't (include|match)|Command .* failed|FATAL|Unable to|not found" /tmp/xcodebuild_logs/*.log 2>/dev/null | grep -vi "warning:" | tail -80 || true
+            echo "================================================================="
+            exit $STATUS
+          fi
     artifacts:
+      - build/ios/ipa/*.ipa
       - ios/App/build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
       - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
