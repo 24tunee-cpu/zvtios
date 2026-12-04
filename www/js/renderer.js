@@ -2784,6 +2784,7 @@ async function canvasFromElement(elementId) {
       width: 794,
       windowWidth: 794,
       onclone: (clonedDoc) => {
+        clonedDoc.body?.classList?.add('pdf-capturing');
         const clonedSection = clonedDoc.getElementById('quotePdfSection');
         if (clonedSection) {
           clonedSection.style.display = 'block';
@@ -2805,6 +2806,36 @@ async function canvasFromElement(elementId) {
           cloned.style.maxWidth = '794px';
           cloned.style.minWidth = '794px';
         }
+        // Mobil `table { display:block }` PDF kalemlerini bozmasın
+        clonedDoc.querySelectorAll('.pdf-table').forEach((table) => {
+          table.style.display = 'table';
+          table.style.width = '100%';
+          table.style.tableLayout = 'fixed';
+          table.style.borderCollapse = 'collapse';
+        });
+        clonedDoc.querySelectorAll('.pdf-table thead').forEach((el) => {
+          el.style.display = 'table-header-group';
+        });
+        clonedDoc.querySelectorAll('.pdf-table tbody').forEach((el) => {
+          el.style.display = 'table-row-group';
+        });
+        clonedDoc.querySelectorAll('.pdf-table tr').forEach((el) => {
+          el.style.display = 'table-row';
+        });
+        clonedDoc.querySelectorAll('.pdf-table th, .pdf-table td').forEach((el) => {
+          el.style.display = 'table-cell';
+          el.style.float = 'none';
+        });
+        clonedDoc.querySelectorAll('.pdf-table th:first-child, .pdf-table td:first-child').forEach((el) => {
+          el.style.width = '72%';
+          el.style.textAlign = 'left';
+          el.style.whiteSpace = 'normal';
+        });
+        clonedDoc.querySelectorAll('.pdf-table th:last-child, .pdf-table td:last-child').forEach((el) => {
+          el.style.width = '28%';
+          el.style.textAlign = 'right';
+          el.style.whiteSpace = 'nowrap';
+        });
       },
     });
     return canvas;

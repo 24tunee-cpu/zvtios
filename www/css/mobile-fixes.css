@@ -101,6 +101,36 @@ body.is-mobile-app.pdf-capturing #quotePdfSection .pdf-a4 {
   overflow: visible !important;
 }
 
+/* Yakalama anında kalem tablosu kesin A4 tablo düzeni */
+body.is-mobile-app.pdf-capturing .pdf-table-wrap {
+  display: block !important;
+  width: 100% !important;
+  overflow: hidden !important;
+}
+
+body.is-mobile-app.pdf-capturing .pdf-table {
+  display: table !important;
+  width: 100% !important;
+  table-layout: fixed !important;
+}
+
+body.is-mobile-app.pdf-capturing .pdf-table thead {
+  display: table-header-group !important;
+}
+
+body.is-mobile-app.pdf-capturing .pdf-table tbody {
+  display: table-row-group !important;
+}
+
+body.is-mobile-app.pdf-capturing .pdf-table tr {
+  display: table-row !important;
+}
+
+body.is-mobile-app.pdf-capturing .pdf-table th,
+body.is-mobile-app.pdf-capturing .pdf-table td {
+  display: table-cell !important;
+}
+
 /* ═══════════════════════════════════════════
    1) TAKVİM — yatay taşma
    ═══════════════════════════════════════════ */

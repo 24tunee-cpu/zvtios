@@ -373,10 +373,75 @@ body.is-mobile-app .save-btn {
   font-weight: 700;
 }
 
-body.is-mobile-app table {
+/* Form tabloları yatay kaydırılsın; PDF A4 tablolarına dokunma */
+body.is-mobile-app table:not(.pdf-table) {
   display: block;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+body.is-mobile-app .pdf-a4 table.pdf-table,
+body.is-mobile-app #pdfPreview table.pdf-table,
+body.is-mobile-app.pdf-capturing table.pdf-table {
+  display: table !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  table-layout: fixed !important;
+  border-collapse: collapse !important;
+  overflow: visible !important;
+}
+
+body.is-mobile-app .pdf-a4 .pdf-table thead,
+body.is-mobile-app #pdfPreview .pdf-table thead,
+body.is-mobile-app.pdf-capturing .pdf-table thead {
+  display: table-header-group !important;
+}
+
+body.is-mobile-app .pdf-a4 .pdf-table tbody,
+body.is-mobile-app #pdfPreview .pdf-table tbody,
+body.is-mobile-app.pdf-capturing .pdf-table tbody {
+  display: table-row-group !important;
+}
+
+body.is-mobile-app .pdf-a4 .pdf-table tr,
+body.is-mobile-app #pdfPreview .pdf-table tr,
+body.is-mobile-app.pdf-capturing .pdf-table tr {
+  display: table-row !important;
+}
+
+body.is-mobile-app .pdf-a4 .pdf-table th,
+body.is-mobile-app .pdf-a4 .pdf-table td,
+body.is-mobile-app #pdfPreview .pdf-table th,
+body.is-mobile-app #pdfPreview .pdf-table td,
+body.is-mobile-app.pdf-capturing .pdf-table th,
+body.is-mobile-app.pdf-capturing .pdf-table td {
+  display: table-cell !important;
+  float: none !important;
+  width: auto !important;
+  max-width: none !important;
+}
+
+body.is-mobile-app .pdf-a4 .pdf-table th:first-child,
+body.is-mobile-app .pdf-a4 .pdf-table td:first-child,
+body.is-mobile-app #pdfPreview .pdf-table th:first-child,
+body.is-mobile-app #pdfPreview .pdf-table td:first-child,
+body.is-mobile-app.pdf-capturing .pdf-table th:first-child,
+body.is-mobile-app.pdf-capturing .pdf-table td:first-child {
+  width: 72% !important;
+  text-align: left !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+}
+
+body.is-mobile-app .pdf-a4 .pdf-table th:last-child,
+body.is-mobile-app .pdf-a4 .pdf-table td:last-child,
+body.is-mobile-app #pdfPreview .pdf-table th:last-child,
+body.is-mobile-app #pdfPreview .pdf-table td:last-child,
+body.is-mobile-app.pdf-capturing .pdf-table th:last-child,
+body.is-mobile-app.pdf-capturing .pdf-table td:last-child {
+  width: 28% !important;
+  text-align: right !important;
+  white-space: nowrap !important;
 }
 
 /* ═══════════════════════════════════════════
