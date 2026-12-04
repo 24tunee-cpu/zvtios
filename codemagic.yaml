@@ -21,6 +21,8 @@ workflows:
       # ios_signing KULLANMA — o blok Codemagic'de önceden yüklü profil ister
       # ve build script'lere gelmeden "No matching profiles" ile düşer.
       # Otomatik imza: App Store Connect API + CERTIFICATE_PRIVATE_KEYS + fetch-signing-files
+      groups:
+        - code_signing
       vars:
         BUNDLE_ID: com.zumrutvadi.teklifsihirbazi
         XCODE_WORKSPACE: ios/App/App.xcworkspace
