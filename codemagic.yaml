@@ -29,8 +29,9 @@ workflows:
         XCODE_SCHEME: App
         APP_STORE_APP_ID: "6842744973"
       node: 20
-      # Capacitor 6 + Xcode 27 anında çökebiliyor; kararlı sürüm:
-      xcode: 16.4
+      # Apple (Nisan 2026+): App Store Connect için iOS 26 SDK / Xcode 26+ zorunlu.
+      # 16.4 upload'u 409 ile reddedilir. 26.6 = Codemagic'de kararlı App Store uyumlu sürüm.
+      xcode: 26.6
       cocoapods: default
     scripts:
       - name: Install npm dependencies
