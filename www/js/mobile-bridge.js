@@ -85,6 +85,11 @@
   function goTab(name) {
     if (!ALL_TAB_IDS.has(name)) return;
     closeMoreSheet();
+    try {
+      window.zvHaptic?.('LIGHT');
+    } catch (_) {
+      /* ignore */
+    }
     if (typeof window.showTab === 'function') {
       const topBtn = tabButton(name);
       window.showTab(name, topBtn ? { target: topBtn } : undefined);
@@ -674,8 +679,15 @@
   window.changeAppPin = changeAppPin;
 
   function shouldPauseRelock() {
-    const t = window.__zvShareLockPause || 0;
-    return t && Date.now() - t < 120000;
+    const share = window.__zvShareLockPause || 0;
+    if (share && Date.now() - share < 120000) return true;
+    const bio = window.__zvBioLockPause || 0;
+    if (bio && Date.now() - bio < 45000) return true;
+    return false;
+  }
+
+  function pauseRelockForBio() {
+    window.__zvBioLockPause = Date.now();
   }
 
   function mountLockScreen(onUnlock) {
@@ -702,7 +714,8 @@
           <p class="app-lock-brand-name">Zümrüt Vadi</p>
           <p class="app-lock-brand-line">Temizlik</p>
         </div>
-        <p class="app-lock-sub">Devam etmek için şifre girin</p>
+        <p class="app-lock-sub">Devam etmek için doğrulayın</p>
+        <button type="button" class="app-lock-btn app-lock-bio" id="appLockBio" hidden>Face ID / Touch ID</button>
         <label class="app-lock-label" for="appLockPin">Şifre</label>
         <input
           id="appLockPin"
@@ -724,12 +737,38 @@
     const input = $('#appLockPin', gate);
     const err = $('#appLockError', gate);
     const btn = $('#appLockSubmit', gate);
+    const bioBtn = $('#appLockBio', gate);
+
+    const finishUnlock = () => {
+      pauseRelockForBio();
+      backgroundAt = 0;
+      markSessionUnlocked();
+      document.body.classList.remove('app-locked');
+      gate.remove();
+      lockBusy = false;
+      try {
+        window.zvHaptic?.('success');
+      } catch (_) {
+        /* ignore */
+      }
+      onUnlock();
+      try {
+        window.ZVEnhance?.flushPendingDeepLinks?.();
+      } catch (_) {
+        /* ignore */
+      }
+    };
 
     const fail = () => {
       if (err) err.hidden = false;
       gate.classList.remove('shake');
       void gate.offsetWidth;
       gate.classList.add('shake');
+      try {
+        window.zvHaptic?.('error');
+      } catch (_) {
+        /* ignore */
+      }
       if (input) {
         input.value = '';
         input.focus();
@@ -741,11 +780,7 @@
       btn.disabled = true;
       try {
         if (await verifyAppPin(pin)) {
-          markSessionUnlocked();
-          document.body.classList.remove('app-locked');
-          gate.remove();
-          lockBusy = false;
-          onUnlock();
+          finishUnlock();
           return;
         }
         fail();
@@ -754,8 +789,33 @@
       }
     };
 
+    const tryBiometric = async () => {
+      const verify = window.ZVBiometric?.verify || window.ZVEnhance?.verifyBiometric;
+      if (!verify) return false;
+      pauseRelockForBio();
+      bioBtn.disabled = true;
+      try {
+        const ok = await verify('Zümrüt Vadi kilidini aç');
+        if (ok) {
+          finishUnlock();
+          return true;
+        }
+        if (err) {
+          err.hidden = false;
+          err.textContent = 'Biyometrik başarısız — şifre girin';
+        }
+        return false;
+      } finally {
+        bioBtn.disabled = false;
+        pauseRelockForBio();
+      }
+    };
+
     btn?.addEventListener('click', () => {
       tryUnlock();
+    });
+    bioBtn?.addEventListener('click', () => {
+      tryBiometric();
     });
     input?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -764,16 +824,42 @@
       }
     });
     input?.addEventListener('input', () => {
-      if (err) err.hidden = true;
+      if (err) {
+        err.hidden = true;
+        err.textContent = 'Şifre hatalı';
+      }
     });
 
-    setTimeout(() => {
-      try {
-        input?.focus();
-      } catch (_) {
-        /* ignore */
+    setTimeout(async () => {
+      const enabled = !!(window.ZVBiometric?.isEnabled?.() || window.ZVEnhance?.isBiometricEnabled?.());
+      if (!enabled) {
+        try {
+          input?.focus();
+        } catch (_) {
+          /* ignore */
+        }
+        return;
       }
-    }, 80);
+      try {
+        const avail = await (window.ZVBiometric?.available?.() || Promise.resolve({ available: false }));
+        if (avail?.available && bioBtn) {
+          bioBtn.hidden = false;
+          bioBtn.textContent =
+            avail.biometryType === 2 || avail.biometryType === 'faceId'
+              ? 'Face ID ile aç'
+              : 'Touch ID ile aç';
+          await tryBiometric();
+        } else {
+          input?.focus();
+        }
+      } catch (_) {
+        try {
+          input?.focus();
+        } catch (__) {
+          /* ignore */
+        }
+      }
+    }, 120);
   }
 
   function relockApp() {
@@ -805,7 +891,8 @@
           backgroundAt = Date.now();
           return;
         }
-        if (backgroundAt && Date.now() - backgroundAt > 1500) relockApp();
+        // Face ID / paylaşım kısa inactive bırakır — 12sn altını yok say
+        if (backgroundAt && Date.now() - backgroundAt > 12000) relockApp();
         backgroundAt = 0;
       });
     } catch (_) {

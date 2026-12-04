@@ -211,15 +211,24 @@
         });
       }
 
-      if (prefs.quoteFollowup && status === 'Gönderildi' && created) {
-        push({
-          key: `follow:${q.id}`,
-          at: atHour(new Date(created.getTime() + 3 * 86400000), 10, 0),
-          title: 'Teklif takibi',
-          body: `${client} teklifine (${qNo}) yanıt gelmedi. Aramak ister misin?`,
-          thread: 'quotes',
-          tab: 'history',
-        });
+      if (prefs.quoteFollowup && status === 'Gönderildi') {
+        const sent = parseDateFlexible(q.sentAt) || created;
+        if (sent) {
+          let followAt = atHour(new Date(sent.getTime() + 3 * 86400000), 10, 0);
+          if (followAt.getTime() <= Date.now() + 60000) {
+            const d = new Date();
+            d.setDate(d.getDate() + 1);
+            followAt = atHour(d, 10, 0);
+          }
+          push({
+            key: `follow:${q.id}`,
+            at: followAt,
+            title: 'Teklif takibi',
+            body: `${client} teklifine (${qNo}) yanıt gelmedi. Aramak ister misin?`,
+            thread: 'quotes',
+            tab: 'history',
+          });
+        }
       }
 
       if (prefs.quoteValidity && created && ['Gönderildi', 'PDF Hazır', 'Taslak'].includes(status)) {
@@ -243,21 +252,39 @@
         });
       }
 
-      if (status === 'Onaylandı' && created) {
-        if (prefs.deposit) {
+      if (status === 'Onaylandı') {
+        const approved =
+          parseDateFlexible(q.approvedAt) ||
+          parseDateFlexible(q.sentAt) ||
+          created ||
+          new Date();
+        const tomorrow10 = () => {
+          const d = new Date();
+          d.setDate(d.getDate() + 1);
+          return atHour(d, 10, 0);
+        };
+        if (prefs.deposit && !q.depositPaid) {
+          let depAt = atHour(new Date(approved.getTime() + 86400000), 10, 0);
+          if (depAt.getTime() <= Date.now() + 60000) depAt = tomorrow10();
           push({
             key: `dep:${q.id}`,
-            at: atHour(new Date(created.getTime() + 86400000), 10, 0),
+            at: depAt,
             title: 'Kapora hatırlatması',
             body: `${client} · ${qNo} — kapora alındı mı?`,
             thread: 'payments',
             tab: 'history',
           });
         }
-        if (prefs.balance) {
+        if (prefs.balance && !q.balancePaid) {
+          let balAt = atHour(new Date(approved.getTime() + 5 * 86400000), 10, 0);
+          if (balAt.getTime() <= Date.now() + 60000) {
+            const d = new Date();
+            d.setDate(d.getDate() + 2);
+            balAt = atHour(d, 10, 0);
+          }
           push({
             key: `bal:${q.id}`,
-            at: atHour(new Date(created.getTime() + 5 * 86400000), 10, 0),
+            at: balAt,
             title: 'Kalan bakiye',
             body: `${client} · ${qNo} — kalan tutarı kontrol et.`,
             thread: 'payments',
@@ -427,9 +454,15 @@
 
   function openTabFromNotif(tab) {
     try {
-      if (typeof window.showTab === 'function' && tab) {
-        window.showTab(tab);
+      if (!tab) return;
+      if (document.body.classList.contains('app-locked')) {
+        // Kilit açıkken sekme değiştirme — unlock sonrası deep-link kuyruğu
+        if (typeof window.ZVEnhance?.handleDeepLink === 'function') {
+          window.ZVEnhance.handleDeepLink(`zumrutvadi://${tab}`);
+        }
+        return;
       }
+      if (typeof window.showTab === 'function') window.showTab(tab);
     } catch (_) {
       /* ignore */
     }

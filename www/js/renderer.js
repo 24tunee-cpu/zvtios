@@ -89,6 +89,31 @@ document.addEventListener('DOMContentLoaded', async () => {
       visits: allWorkerVisits,
     });
     window.ZVNotifications?.scheduleSyncSoon?.(900);
+    let payToggleBusy = false;
+    const onPayToggle = async () => {
+      if (payToggleBusy) return;
+      payToggleBusy = true;
+      try {
+        if (editingQuoteId == null) {
+          const name = (document.getElementById('clientName')?.value || '').trim();
+          if (!name) {
+            showToast('Önce müşteri adı girip teklifi kaydedin');
+            const depEl = document.getElementById('depositPaidToggle');
+            const balEl = document.getElementById('balancePaidToggle');
+            if (depEl) depEl.checked = false;
+            if (balEl) balEl.checked = false;
+            return;
+          }
+        }
+        await saveQuoteToHistory();
+        window.ZVEnhance?.renderCollectionsCard?.();
+        showToast('✅ Ödeme durumu kaydedildi');
+      } finally {
+        payToggleBusy = false;
+      }
+    };
+    document.getElementById('depositPaidToggle')?.addEventListener('change', onPayToggle);
+    document.getElementById('balancePaidToggle')?.addEventListener('change', onPayToggle);
   } catch (err) {
     console.error('[boot] renderer init failed', err);
   }
@@ -529,6 +554,7 @@ function showSettingsSection(id, btn) {
   if (id === 'system') renderSystemScreen();
   if (id === 'pdf') renderPdfTextsPreview();
   if (id === 'notifications') window.ZVNotifications?.renderSettingsUI?.();
+  if (id === 'security') window.ZVEnhance?.renderBiometricSettings?.();
 }
 
 let pdfTextsPreviewMode = 'quote';
@@ -1312,6 +1338,7 @@ function buildCustomerFromForm(existing) {
     lastContact: lastContactInput
       ? new Date(lastContactInput).toLocaleDateString('tr-TR')
       : (existing?.lastContact || ''),
+    lastCallAt: existing?.lastCallAt || null,
     favorite: !!existing?.favorite,
     archived: !!existing?.archived,
     createdAt: existing?.createdAt || new Date().toLocaleDateString('tr-TR'),
@@ -1864,6 +1891,21 @@ function openCustomerDetail(customerId) {
   const title = document.getElementById('custDetailTitle');
   title.textContent = c.name;
   const tags = customerTags(c);
+  let lastCallLabel = '—';
+  if (c.lastCallAt) {
+    try {
+      lastCallLabel = new Date(c.lastCallAt).toLocaleString('tr-TR', {
+        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+      });
+    } catch (_) {
+      lastCallLabel = String(c.lastCallAt);
+    }
+  } else if (c.lastContact) {
+    lastCallLabel = c.lastContact;
+  }
+  const phoneHref = (c.phone && c.phone !== '—')
+    ? String(c.phone).replace(/[^\d+]/g, '')
+    : '';
   body.innerHTML = `
     <div class="qp-grid">
       <div><span class="qp-label">Yetkili</span><strong>${escapeHtml(c.contactPerson || '—')}</strong></div>
@@ -1873,10 +1915,19 @@ function openCustomerDetail(customerId) {
       <div class="qp-full"><span class="qp-label">Adres</span><strong>${escapeHtml(c.address || '—')}</strong></div>
       <div><span class="qp-label">Vergi</span><strong>${escapeHtml([c.taxOffice, c.taxNo].filter(Boolean).join(' · ') || '—')}</strong></div>
       <div><span class="qp-label">Son işlem</span><strong>${stats.lastActivity ? stats.lastActivity.toLocaleDateString('tr-TR') : '—'}</strong></div>
+      <div><span class="qp-label">Son arama</span><strong id="custLastCallLabel">${escapeHtml(lastCallLabel)}</strong></div>
       <div><span class="qp-label">Teklif / Onay</span><strong>${stats.quoteCount} · %${stats.approvalRate.toFixed(0)}</strong></div>
       <div><span class="qp-label">Ciro</span><strong class="qp-total">${formatMoneyShort(stats.revenue)}</strong></div>
       <div class="qp-full"><span class="qp-label">Etiketler</span><strong>${tags.length ? tags.map(t => `<span class="tag-chip">${escapeHtml(t)}</span>`).join(' ') : '—'}</strong></div>
-      <div class="qp-full"><span class="qp-label">Not</span><strong>${escapeHtml(c.notes || '—')}</strong></div>
+      <div class="qp-full zv-crm-notes">
+        <span class="qp-label">CRM notları</span>
+        <textarea id="custDetailNotes" rows="3" placeholder="Görüşme notu, tercih, uyarı…">${escapeHtml(c.notes || '')}</textarea>
+        <div class="zv-crm-note-actions">
+          <button type="button" class="mini-btn" id="custSaveNotesBtn">Notu kaydet</button>
+          <button type="button" class="mini-btn accent-mini" id="custMarkCallBtn">Son aramayı işaretle</button>
+          ${phoneHref ? `<a class="mini-btn" id="custDialBtn" href="tel:${escapeHtml(phoneHref)}">Ara</a>` : ''}
+        </div>
+      </div>
     </div>
     <div class="qp-items">
       <h4>Teklifler (${stats.quotes.length})</h4>
@@ -1886,9 +1937,54 @@ function openCustomerDetail(customerId) {
     </div>
   `;
   body.querySelectorAll('[data-q]').forEach(btn => btn.addEventListener('click', () => { closeCustomerDetail(); loadQuote(btn.dataset.q); }));
+  body.querySelector('#custSaveNotesBtn')?.addEventListener('click', () => saveCustomerDetailNotes(c.id));
+  body.querySelector('#custMarkCallBtn')?.addEventListener('click', () => markCustomerCalled(c.id));
+  body.querySelector('#custDialBtn')?.addEventListener('click', () => {
+    setTimeout(() => markCustomerCalled(c.id, { silent: true }), 400);
+  });
   actions.innerHTML = '';
   actions.appendChild(createCustomerActions(c));
   modal.style.display = 'flex';
+}
+
+async function saveCustomerDetailNotes(customerId) {
+  const c = allCustomers.find((x) => String(x.id) === String(customerId));
+  if (!c) return;
+  const ta = document.getElementById('custDetailNotes');
+  c.notes = (ta?.value || '').trim();
+  c.updatedAt = new Date().toLocaleDateString('tr-TR');
+  await invoke('save-customer', c);
+  window.ZVEnhance?.markSynced?.();
+  showToast('✅ CRM notu kaydedildi');
+  await loadCustomers();
+  renderCustomerCrm();
+}
+
+async function markCustomerCalled(customerId, opts = {}) {
+  const c = allCustomers.find((x) => String(x.id) === String(customerId));
+  if (!c) return;
+  const now = new Date();
+  c.lastCallAt = now.toISOString();
+  c.lastContact = now.toLocaleDateString('tr-TR');
+  c.updatedAt = now.toLocaleDateString('tr-TR');
+  await invoke('save-customer', c);
+  const label = document.getElementById('custLastCallLabel');
+  if (label) {
+    label.textContent = now.toLocaleString('tr-TR', {
+      day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+    });
+  }
+  const lc = document.getElementById('newCustLastContact');
+  if (lc && String(editingCustomerId) === String(customerId)) {
+    lc.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+  window.ZVEnhance?.markSynced?.();
+  if (!opts.silent) {
+    window.zvHaptic?.('LIGHT');
+    showToast('Son arama güncellendi', { haptic: false });
+  }
+  await loadCustomers();
+  renderCustomerCrm();
 }
 
 function closeCustomerDetail() {
@@ -2292,6 +2388,8 @@ function getFormSnapshot() {
     paymentMethod: document.getElementById('paymentMethod').value,
     validity: document.getElementById('validity').value,
     quoteStatus: document.getElementById('quoteStatus').value,
+    depositPaid: !!document.getElementById('depositPaidToggle')?.checked,
+    balancePaid: !!document.getElementById('balancePaidToggle')?.checked,
     customerPicker: document.getElementById('customerPicker').value,
   };
 }
@@ -2318,6 +2416,10 @@ function restoreFormSnapshot(snapshot) {
   document.getElementById('paymentMethod').value = snapshot.paymentMethod;
   document.getElementById('validity').value = snapshot.validity;
   document.getElementById('quoteStatus').value = snapshot.quoteStatus || 'PDF Hazır';
+  const depEl = document.getElementById('depositPaidToggle');
+  const balEl = document.getElementById('balancePaidToggle');
+  if (depEl) depEl.checked = !!snapshot.depositPaid;
+  if (balEl) balEl.checked = !!snapshot.balancePaid;
   document.getElementById('customerPicker').value = snapshot.customerPicker || '';
   lineItems = Array.isArray(snapshot.lineItems) ? snapshot.lineItems : [];
   renderLineItems();
@@ -2350,6 +2452,10 @@ function populateFormFromQuote(quote) {
   document.getElementById('validity').value = quote.validity;
   document.getElementById('serviceNotes').value = quote.serviceNotes || '';
   document.getElementById('quoteStatus').value = quote.status || 'PDF Hazır';
+  const depEl = document.getElementById('depositPaidToggle');
+  const balEl = document.getElementById('balancePaidToggle');
+  if (depEl) depEl.checked = !!quote.depositPaid;
+  if (balEl) balEl.checked = !!quote.balancePaid;
   if (quote.periodType) document.getElementById('periodType').value = quote.periodType;
   if (quote.contractMonths) document.getElementById('contractMonths').value = quote.contractMonths;
   if (quote.pricingMode) document.getElementById('pricingMode').value = quote.pricingMode;
@@ -2417,6 +2523,10 @@ function newQuote() {
   document.getElementById('paymentMethod').value = d.paymentMethod || 'Havale / EFT';
   document.getElementById('validity').value = d.validity ?? '7';
   document.getElementById('quoteStatus').value = d.quoteStatus || 'Taslak';
+  const depEl = document.getElementById('depositPaidToggle');
+  const balEl = document.getElementById('balancePaidToggle');
+  if (depEl) depEl.checked = false;
+  if (balEl) balEl.checked = false;
   document.getElementById('periodType').value = 'monthly';
   document.getElementById('contractMonths').value = '6';
   document.getElementById('pricingMode').value = 'per-visit';
@@ -2427,7 +2537,7 @@ function newQuote() {
   reloadServiceLineItems(false);
   updateEditingBanner();
   calc();
-  showToast('📝 Yeni teklif formu hazır');
+  showToast('📝 Yeni teklif formu hazır', { haptic: false });
 }
 
 function fmt(n) { return n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺'; }
@@ -2896,6 +3006,29 @@ function setPdfBusy(busy) {
   });
 }
 
+async function markQuoteAsSent(quoteId) {
+  const q = allQuotes.find((x) => String(x.id) === String(quoteId));
+  if (!q) return false;
+  const locked = ['Onaylandı', 'Reddedildi'].includes(String(q.status || ''));
+  if (!locked) {
+    q.status = 'Gönderildi';
+    if (String(editingQuoteId) === String(quoteId)) {
+      const statusEl = document.getElementById('quoteStatus');
+      if (statusEl) statusEl.value = 'Gönderildi';
+    }
+  }
+  q.sentAt = new Date().toISOString();
+  q.updatedAt = new Date().toLocaleDateString('tr-TR');
+  await invoke('save-quote', {
+    ...q,
+    status: q.status,
+    sentAt: q.sentAt,
+    updatedAt: q.updatedAt,
+  });
+  window.ZVNotifications?.scheduleSyncSoon?.(400);
+  return true;
+}
+
 async function generatePDF() {
   setPdfBusy(true);
   try {
@@ -2908,7 +3041,8 @@ async function generatePDF() {
       if (result.cancelled) {
         showToast(`✅ ${savedMsg}. Paylaşım iptal edildi.`);
       } else if (result.shared) {
-        showToast(`✅ ${savedMsg} · paylaşım açıldı`);
+        if (editingQuoteId) await markQuoteAsSent(editingQuoteId);
+        showToast(`✅ ${savedMsg} · Gönderildi`);
       } else if (result.downloaded) {
         showToast(`✅ ${savedMsg} · PDF indirildi`);
       } else {
@@ -2919,6 +3053,8 @@ async function generatePDF() {
       updateEditingBanner();
       await loadQuotes();
       renderDashboard();
+      window.ZVEnhance?.markSynced?.();
+      window.ZVEnhance?.renderCollectionsCard?.();
     } else {
       showToast('❌ PDF kaydedilemedi' + (result.error ? `: ${result.error}` : ''));
     }
@@ -2962,6 +3098,7 @@ async function saveCurrentCustomerSilent() {
     tags: customerTags(existing || {}),
     notes: existing?.notes || '',
     lastContact: new Date().toLocaleDateString('tr-TR'),
+    lastCallAt: existing?.lastCallAt || null,
     favorite: !!existing?.favorite,
     archived: !!existing?.archived,
     createdAt: existing?.createdAt || new Date().toLocaleDateString('tr-TR'),
@@ -2975,6 +3112,7 @@ async function exportQuotePdf(quoteId) {
   const quote = allQuotes.find(q => String(q.id) === String(quoteId));
   if (!quote) return;
   const snapshot = getFormSnapshot();
+  let sharedOk = false;
   try {
     populateFormFromQuote(quote);
     updateEditingBanner();
@@ -2984,7 +3122,12 @@ async function exportQuotePdf(quoteId) {
     } else if (result.cancelled) {
       showToast(`✅ ${quote.quoteNo} PDF hazır · paylaşım iptal`);
     } else if (result.shared) {
-      showToast(`✅ ${quote.quoteNo} PDF paylaşıma açıldı`);
+      await markQuoteAsSent(quote.id);
+      sharedOk = true;
+      showToast(`✅ ${quote.quoteNo} · Gönderildi`);
+      await loadQuotes();
+      renderHistory();
+      renderDashboard();
     } else if (result.downloaded) {
       showToast(`✅ ${quote.quoteNo} PDF indirildi`);
     } else {
@@ -2993,6 +3136,10 @@ async function exportQuotePdf(quoteId) {
   } catch (error) {
     showToast('❌ PDF oluşturulamadı: ' + error.message);
   } finally {
+    if (sharedOk && String(snapshot.editingQuoteId) === String(quoteId)) {
+      const fresh = allQuotes.find((x) => String(x.id) === String(quoteId));
+      if (fresh?.status) snapshot.quoteStatus = fresh.status;
+    }
     restoreFormSnapshot(snapshot);
   }
 }
@@ -3034,11 +3181,28 @@ async function saveQuoteToHistory() {
     date: isUpdate ? (editingQuoteDate || new Date().toLocaleDateString('tr-TR')) : new Date().toLocaleDateString('tr-TR'),
     updatedAt: new Date().toLocaleDateString('tr-TR'),
     status: document.getElementById('quoteStatus').value || 'PDF Hazır',
+    depositPaid: !!document.getElementById('depositPaidToggle')?.checked,
+    balancePaid: !!document.getElementById('balancePaidToggle')?.checked,
+    depositPaidAt: document.getElementById('depositPaidToggle')?.checked
+      ? (prev?.depositPaid ? prev.depositPaidAt : new Date().toISOString())
+      : null,
+    balancePaidAt: document.getElementById('balancePaidToggle')?.checked
+      ? (prev?.balancePaid ? prev.balancePaidAt : new Date().toISOString())
+      : null,
+    sentAt: prev?.sentAt || null,
+    approvedAt: prev?.approvedAt || null,
     favorite: !!prev?.favorite,
     tags: Array.isArray(prev?.tags) ? prev.tags : (prev?.tags ? [prev.tags] : []),
     historyNote: prev?.historyNote || '',
     archived: !!prev?.archived,
   };
+
+  if (quoteData.status === 'Onaylandı' && prev?.status !== 'Onaylandı' && !quoteData.approvedAt) {
+    quoteData.approvedAt = new Date().toISOString();
+  }
+  if (quoteData.status === 'Gönderildi' && !quoteData.sentAt) {
+    quoteData.sentAt = new Date().toISOString();
+  }
 
   const result = await invoke('save-quote', quoteData);
   if (!isUpdate) {
@@ -3052,6 +3216,8 @@ async function saveQuoteToHistory() {
     if (idx >= 0) allQuotes[idx] = { ...allQuotes[idx], ...quoteData };
     else allQuotes.unshift(quoteData);
     window.ZVNotifications?.scheduleSyncSoon?.(500);
+    window.ZVEnhance?.markSynced?.();
+    window.ZVEnhance?.renderCollectionsCard?.();
   } catch (_) {
     /* ignore */
   }
@@ -3719,6 +3885,12 @@ function renderDashboard() {
   }
   renderDashProfitInsights(periodQuotes, periodIds);
   renderDashScheduleInsights();
+  try {
+    window.ZVEnhance?.renderCollectionsCard?.();
+    window.ZVEnhance?.renderTodayStrip?.();
+  } catch (_) {
+    /* ignore */
+  }
 
   const now = new Date();
   const monthlyData = [];
@@ -3850,6 +4022,7 @@ function isQuoteExpired(q) {
 function formatMoneyShort(n) {
   return '₺' + Math.round(n || 0).toLocaleString('tr-TR');
 }
+window.formatMoneyShort = formatMoneyShort;
 
 function updateServiceFilterOptions(quotes) {
   const select = document.getElementById('historyServiceFilter');
@@ -4130,11 +4303,134 @@ function createHistoryActions(quote) {
   actionsTd.appendChild(mk('Aç', '', () => loadQuote(quote.id)));
   actionsTd.appendChild(mk('Kopya', '', () => duplicateQuote(quote.id), 'Yeni teklif olarak kopyala'));
   actionsTd.appendChild(mk('PDF', 'pdf-btn', () => exportQuotePdf(quote.id)));
+  actionsTd.appendChild(mk('İş', 'accent-mini', () => createJobFromQuote(quote.id), 'Takvime iş oluştur'));
+  if ((quote.engagementType || 'once') === 'periodic') {
+    actionsTd.appendChild(mk('Periyot', '', () => generateRecurringJobsFromQuote(quote.id), 'Tekrarlayan işler oluştur'));
+  }
+  actionsTd.appendChild(mk(quote.depositPaid ? 'Kapora✓' : 'Kapora', '', () => toggleQuoteDeposit(quote.id, 'deposit'), 'Kapora alındı'));
+  actionsTd.appendChild(mk(quote.balancePaid ? 'Bakiye✓' : 'Bakiye', '', () => toggleQuoteDeposit(quote.id, 'balance'), 'Bakiye alındı'));
 
   actionsTd.appendChild(mk('Etiket', '', () => editQuoteTags(quote.id)));
   actionsTd.appendChild(mk(quote.archived ? 'Arşivden' : 'Arşiv', '', () => toggleArchiveQuote(quote.id)));
   actionsTd.appendChild(mk('Sil', 'del', () => deleteQuote(quote.id)));
   return actionsTd;
+}
+
+async function toggleQuoteDeposit(quoteId, kind) {
+  const q = allQuotes.find((x) => String(x.id) === String(quoteId));
+  if (!q) return;
+  if (kind === 'balance') {
+    q.balancePaid = !q.balancePaid;
+    q.balancePaidAt = q.balancePaid ? new Date().toISOString() : null;
+  } else {
+    q.depositPaid = !q.depositPaid;
+    q.depositPaidAt = q.depositPaid ? new Date().toISOString() : null;
+  }
+  q.updatedAt = new Date().toLocaleDateString('tr-TR');
+  await invoke('save-quote', q);
+  if (String(editingQuoteId) === String(quoteId)) {
+    const depEl = document.getElementById('depositPaidToggle');
+    const balEl = document.getElementById('balancePaidToggle');
+    if (depEl) depEl.checked = !!q.depositPaid;
+    if (balEl) balEl.checked = !!q.balancePaid;
+  }
+  window.ZVNotifications?.scheduleSyncSoon?.(300);
+  window.ZVEnhance?.renderCollectionsCard?.();
+  await loadQuotes();
+  renderHistory();
+  renderDashboard();
+  showToast(kind === 'balance'
+    ? (q.balancePaid ? '✅ Bakiye alındı' : 'Bakiye işareti kaldırıldı')
+    : (q.depositPaid ? '✅ Kapora alındı' : 'Kapora işareti kaldırıldı'));
+}
+
+async function createJobFromQuote(quoteId) {
+  const quote = allQuotes.find((q) => String(q.id) === String(quoteId));
+  if (!quote) {
+    showToast('❌ Teklif bulunamadı');
+    return;
+  }
+  const iso = toIsoDate(new Date());
+  selectedScheduleDate = iso;
+  const d = parseIsoDateLocal(iso);
+  if (d) scheduleCursor = new Date(d);
+  if (typeof showTab === 'function') {
+    showTab('schedule', { target: document.querySelector('[data-tab="schedule"]') });
+  }
+  renderScheduleTab();
+  startNewJob();
+  populateJobQuoteSelect();
+  const sel = document.getElementById('jobQuoteSelect');
+  if (sel) {
+    sel.value = String(quote.id);
+    if (typeof onJobQuoteSelect === 'function') onJobQuoteSelect();
+  }
+  document.getElementById('jobClient').value = quote.clientName === '—' ? '' : (quote.clientName || '');
+  document.getElementById('jobService').value = quote.serviceType || '';
+  document.getElementById('jobAddress').value = quote.clientAddress === '—' ? '' : (quote.clientAddress || '');
+  document.getElementById('jobStaff').value = quote.staffCount || 2;
+  showToast('Takvimde iş formu açıldı — kaydedin');
+  document.getElementById('jobFormCard')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function periodStepDays(periodType) {
+  const p = String(periodType || 'monthly');
+  if (p === 'weekly' || p === 'haftalik') return 7;
+  if (p === 'biweekly' || p === 'ikihafta') return 14;
+  if (p === 'quarterly' || p === 'ucay') return 90;
+  return 30;
+}
+
+async function generateRecurringJobsFromQuote(quoteId, count) {
+  const quote = allQuotes.find((q) => String(q.id) === String(quoteId));
+  if (!quote) {
+    showToast('❌ Teklif bulunamadı');
+    return;
+  }
+  if ((quote.engagementType || 'once') !== 'periodic') {
+    showToast('Bu teklif periyodik değil');
+    return;
+  }
+  const n = Math.min(12, Math.max(1, parseInt(count, 10) || 4));
+  const step = periodStepDays(quote.periodType);
+  const start = new Date();
+  start.setHours(12, 0, 0, 0);
+  let created = 0;
+  for (let i = 0; i < n; i++) {
+    const d = new Date(start);
+    d.setDate(d.getDate() + step * i);
+    const iso = toIsoDate(d);
+    const exists = allJobs.some(
+      (j) => String(j.quoteId) === String(quote.id) && j.date === iso && j.status !== 'İptal'
+    );
+    if (exists) continue;
+    const jobData = {
+      id: 'job-' + Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 6),
+      date: iso,
+      startTime: '09:00',
+      endTime: '13:00',
+      staffCount: parseInt(quote.staffCount, 10) || 2,
+      status: 'Planlandı',
+      clientName: quote.clientName === '—' ? '' : (quote.clientName || ''),
+      serviceType: quote.serviceType || '',
+      address: quote.clientAddress === '—' ? '' : (quote.clientAddress || ''),
+      notes: `Periyodik · ${quote.quoteNo || ''}`.trim(),
+      quoteId: quote.id,
+      quoteNo: quote.quoteNo || null,
+      recurring: true,
+      photos: { before: [], after: [] },
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    const result = await invoke('save-job', jobData);
+    if (result?.success) created += 1;
+  }
+  await loadJobs();
+  renderScheduleTab();
+  renderDashboard();
+  window.ZVNotifications?.scheduleSyncSoon?.(400);
+  window.zvHaptic?.(created ? 'success' : 'warning');
+  showToast(created ? `✅ ${created} tekrarlayan iş oluşturuldu` : 'Tüm tarihler zaten planlı');
 }
 
 function openInvoiceFromQuote() {
@@ -4662,11 +4958,20 @@ function ensureHistoryKeyboard() {
 async function updateQuoteStatus(quoteId, newStatus) {
   const quote = allQuotes.find(q => String(q.id) === String(quoteId));
   if (!quote) return;
+  const prev = String(quote.status || '');
   quote.status = newStatus;
   quote.updatedAt = new Date().toLocaleDateString('tr-TR');
+  if (newStatus === 'Onaylandı' && prev !== 'Onaylandı') {
+    quote.approvedAt = new Date().toISOString();
+  }
+  if (newStatus === 'Gönderildi' && !quote.sentAt) {
+    quote.sentAt = new Date().toISOString();
+  }
   await invoke('save-quote', quote);
   invalidateDataCaches();
   if (String(editingQuoteId) === String(quoteId)) document.getElementById('quoteStatus').value = newStatus;
+  window.ZVNotifications?.scheduleSyncSoon?.(400);
+  window.ZVEnhance?.renderCollectionsCard?.();
   renderHistory();
   renderDashboard();
   showToast(`📌 ${quote.quoteNo} → ${newStatus}`);
@@ -7455,12 +7760,157 @@ function onJobQuoteSelect() {
   setVal('jobStaff', q.staffCount || 2);
 }
 
+let editingJobPhotos = { before: [], after: [] };
+
+function jobPhotoDisplaySrc(entry) {
+  if (!entry) return '';
+  if (typeof entry === 'string') return entry;
+  if (entry.src) return entry.src;
+  if (entry.path && window.Capacitor?.convertFileSrc) {
+    try {
+      return window.Capacitor.convertFileSrc(entry.uri || entry.path);
+    } catch (_) {
+      return entry.uri || '';
+    }
+  }
+  return entry.uri || '';
+}
+
+function normalizeJobPhotos(photos) {
+  const p = photos && typeof photos === 'object' ? photos : {};
+  const norm = (list) => (Array.isArray(list) ? list.slice(0, 2).map((item) => {
+    if (!item) return null;
+    if (typeof item === 'string') {
+      if (item.startsWith('data:')) return { src: item, legacy: true };
+      return { path: item, src: jobPhotoDisplaySrc({ path: item }) };
+    }
+    return {
+      path: item.path || null,
+      uri: item.uri || null,
+      src: item.src || jobPhotoDisplaySrc(item),
+      legacy: !!item.legacy,
+    };
+  }).filter(Boolean) : []);
+  return { before: norm(p.before), after: norm(p.after) };
+}
+
+function persistableJobPhotos(photos) {
+  const n = normalizeJobPhotos(photos);
+  const slim = (list) => list.map((item) => {
+    if (item.path) return { path: item.path, uri: item.uri || null };
+    if (item.legacy && item.src && item.src.length < 180000) return { src: item.src, legacy: true };
+    return null;
+  }).filter(Boolean);
+  return { before: slim(n.before), after: slim(n.after) };
+}
+
+function renderJobPhotoPreviews() {
+  const beforeHost = document.getElementById('jobPhotosBefore');
+  const afterHost = document.getElementById('jobPhotosAfter');
+  const paint = (host, list, kind) => {
+    if (!host) return;
+    host.innerHTML = '';
+    list.forEach((entry, idx) => {
+      const src = jobPhotoDisplaySrc(entry);
+      if (!src) return;
+      const fig = document.createElement('figure');
+      fig.className = 'zv-job-photo';
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = kind;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'zv-job-photo-del';
+      btn.setAttribute('aria-label', 'Sil');
+      btn.textContent = '×';
+      btn.addEventListener('click', () => {
+        editingJobPhotos[kind] = editingJobPhotos[kind].filter((_, i) => i !== idx);
+        renderJobPhotoPreviews();
+      });
+      fig.appendChild(img);
+      fig.appendChild(btn);
+      host.appendChild(fig);
+    });
+  };
+  paint(beforeHost, editingJobPhotos.before, 'before');
+  paint(afterHost, editingJobPhotos.after, 'after');
+}
+
+async function persistJobPhotoFile(base64, format, kind) {
+  const Filesystem = window.Capacitor?.Plugins?.Filesystem;
+  if (!Filesystem) return null;
+  const Directory = { Data: 'DATA' };
+  const ext = (format || 'jpeg').replace('jpg', 'jpeg');
+  const path = `job-photos/${Date.now()}_${kind}.${ext === 'png' ? 'png' : 'jpg'}`;
+  const data = String(base64 || '').replace(/^data:image\/[a-zA-Z0-9+]+;base64,/, '');
+  await Filesystem.writeFile({ path, data, directory: Directory.Data });
+  const uriResult = await Filesystem.getUri({ path, directory: Directory.Data });
+  const uri = uriResult?.uri || '';
+  const src = window.Capacitor?.convertFileSrc ? window.Capacitor.convertFileSrc(uri) : uri;
+  return { path, uri, src };
+}
+
+async function captureJobPhoto(kind) {
+  const key = kind === 'after' ? 'after' : 'before';
+  if (editingJobPhotos[key].length >= 2) {
+    showToast('En fazla 2 fotoğraf');
+    return;
+  }
+  const Camera = window.Capacitor?.Plugins?.Camera;
+  if (!Camera) {
+    showToast('Kamera yalnızca cihazda kullanılabilir');
+    return;
+  }
+  try {
+    window.__zvBioLockPause = Date.now();
+    window.__zvShareLockPause = Date.now();
+    if (Camera.checkPermissions) {
+      let perm = await Camera.checkPermissions();
+      if (perm?.camera !== 'granted' && perm?.photos !== 'granted') {
+        perm = await Camera.requestPermissions?.({ permissions: ['camera', 'photos'] });
+      }
+    }
+    const photo = await Camera.getPhoto({
+      quality: 52,
+      allowEditing: false,
+      resultType: 'base64',
+      source: 'PROMPT',
+      width: 900,
+      correctOrientation: true,
+    });
+    const b64 = photo?.base64String || '';
+    if (!b64) {
+      showToast('Fotoğraf alınamadı');
+      return;
+    }
+    let entry = await persistJobPhotoFile(b64, photo.format, key);
+    if (!entry) {
+      // Web / Filesystem yok — küçük dataUrl yedek (quota koruması)
+      const dataUrl = `data:image/${photo.format || 'jpeg'};base64,${b64}`;
+      if (dataUrl.length > 220000) {
+        showToast('❌ Fotoğraf çok büyük — cihazda tekrar deneyin');
+        return;
+      }
+      entry = { src: dataUrl, legacy: true };
+    }
+    editingJobPhotos[key].push(entry);
+    renderJobPhotoPreviews();
+    window.zvHaptic?.('LIGHT');
+  } catch (err) {
+    if (String(err?.message || err).toLowerCase().includes('cancel')) return;
+    showToast('❌ Kamera: ' + (err?.message || 'erişim yok'));
+  } finally {
+    window.__zvShareLockPause = Date.now();
+  }
+}
+
 function startNewJob() {
   if (!selectedScheduleDate) {
     showToast('❌ Önce bir gün seçin');
     return;
   }
   editingJobId = null;
+  editingJobPhotos = { before: [], after: [] };
   const card = document.getElementById('jobFormCard');
   if (card) card.style.display = '';
   const title = document.getElementById('jobFormTitle');
@@ -7475,10 +7925,12 @@ function startNewJob() {
   document.getElementById('jobStaff').value = '2';
   document.getElementById('jobStatus').value = 'Planlandı';
   document.getElementById('jobNotes').value = '';
+  renderJobPhotoPreviews();
 }
 
 function cancelJobForm() {
   editingJobId = null;
+  editingJobPhotos = { before: [], after: [] };
   const card = document.getElementById('jobFormCard');
   if (card) card.style.display = 'none';
 }
@@ -7488,6 +7940,7 @@ function editJob(jobId) {
   if (!job) return;
   editingJobId = job.id;
   selectedScheduleDate = job.date;
+  editingJobPhotos = normalizeJobPhotos(job.photos);
   const card = document.getElementById('jobFormCard');
   if (card) card.style.display = '';
   const title = document.getElementById('jobFormTitle');
@@ -7502,6 +7955,7 @@ function editJob(jobId) {
   document.getElementById('jobStaff').value = job.staffCount || 2;
   document.getElementById('jobStatus').value = job.status || 'Planlandı';
   document.getElementById('jobNotes').value = job.notes || '';
+  renderJobPhotoPreviews();
   renderScheduleDayPanel();
 }
 
@@ -7538,6 +7992,8 @@ async function saveJobForm() {
     notes: (document.getElementById('jobNotes')?.value || '').trim(),
     quoteId: quote ? quote.id : null,
     quoteNo: quote ? quote.quoteNo : (existing?.quoteNo || null),
+    photos: persistableJobPhotos(editingJobPhotos),
+    recurring: !!existing?.recurring,
     createdAt: existing?.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -7552,6 +8008,7 @@ async function saveJobForm() {
   renderScheduleTab();
   renderDashboard();
   window.ZVNotifications?.scheduleSyncSoon?.(400);
+  window.ZVEnhance?.markSynced?.();
   showToast(existing ? '✅ İş güncellendi' : '✅ İş planlandı');
 }
 
@@ -7628,11 +8085,19 @@ function renderDashScheduleInsights() {
   }
 }
 
-function showToast(message) {
+function showToast(message, opts = {}) {
   const toast = document.getElementById('toast');
   toast.textContent = message;
   toast.classList.add('show');
   setTimeout(() => toast.classList.remove('show'), 3000);
+  if (opts.haptic === false) return;
+  try {
+    const m = String(message || '');
+    if (m.includes('❌')) window.zvHaptic?.('error');
+    else if (m.includes('✅')) window.zvHaptic?.('success');
+  } catch (_) {
+    /* ignore */
+  }
 }
 
 /* —— Gündelikçiler —— */

@@ -120,6 +120,11 @@
           <div class="cmp-range" id="dashRangeLabel">—</div>
         </div>
 
+        <div class="card" id="dashCollectionsModule">
+          <h3>Tahsilat Özeti</h3>
+          <div class="muted-cell">Yükleniyor…</div>
+        </div>
+
         <div class="stats-grid dash-kpi-grid" id="statsGrid"></div>
 
         <div class="card dash-alerts" id="dashAlertsModule">
@@ -390,6 +395,16 @@
                   <option value="Reddedildi">Reddedildi</option>
                   <option value="PDF Hazır" selected>PDF Hazır</option>
                 </select>
+              </div>
+              <div class="row2 zv-pay-toggles">
+                <label class="zv-check-pill">
+                  <input type="checkbox" id="depositPaidToggle">
+                  <span>Kapora alındı</span>
+                </label>
+                <label class="zv-check-pill">
+                  <input type="checkbox" id="balancePaidToggle">
+                  <span>Bakiye alındı</span>
+                </label>
               </div>
             </div>
           </div>
@@ -668,6 +683,22 @@
                 </div>
               </div>
               <div class="field"><label>Not</label><input type="text" id="jobNotes" placeholder="Opsiyonel not"></div>
+              <div class="zv-job-photos">
+                <div class="zv-job-photo-col">
+                  <div class="zv-job-photo-head">
+                    <span>Öncesi</span>
+                    <button type="button" class="mini-btn" onclick="captureJobPhoto('before')">Foto ekle</button>
+                  </div>
+                  <div class="zv-job-photo-grid" id="jobPhotosBefore"></div>
+                </div>
+                <div class="zv-job-photo-col">
+                  <div class="zv-job-photo-head">
+                    <span>Sonrası</span>
+                    <button type="button" class="mini-btn" onclick="captureJobPhoto('after')">Foto ekle</button>
+                  </div>
+                  <div class="zv-job-photo-grid" id="jobPhotosAfter"></div>
+                </div>
+              </div>
               <div class="profit-form-actions">
                 <button type="button" class="save-btn" onclick="saveJobForm()">Kaydet</button>
                 <button type="button" class="filter-clear-btn" onclick="cancelJobForm()">İptal</button>
@@ -1821,6 +1852,18 @@
 
         <div class="settings-section" id="set-sec-security">
           <div class="sys-screen">
+            <div class="card sys-card" id="biometricToggleRow">
+              <h3>Face ID / Touch ID</h3>
+              <p class="data-card-hint" id="biometricHint">Biyometrik kilit</p>
+              <label class="notif-row" style="margin-top:12px;border:1px solid rgba(255,255,255,.08);border-radius:14px;">
+                <span class="notif-row-copy">
+                  <b>Biyometrik açılış</b>
+                  <small>PIN yerine veya birlikte kullan</small>
+                </span>
+                <input type="checkbox" id="biometricEnabledInput"/>
+                <span class="notif-switch" aria-hidden="true"></span>
+              </label>
+            </div>
             <div class="card sys-card">
               <h3>Uygulama şifresi</h3>
               <p class="data-card-hint">Açılış kilidinde kullanılan şifreyi değiştirin</p>
@@ -2082,6 +2125,7 @@
   <script src="js/storage-adapter.js"></script>
   <script src="js/serviceCatalog.js"></script>
   <script src="js/notifications.js"></script>
+  <script src="js/app-enhancements.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/mobile-bridge.js"></script>
 </body>

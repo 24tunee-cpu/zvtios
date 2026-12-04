@@ -1289,7 +1289,9 @@ body.app-locked .mobile-top-bar,
 body.app-locked .mobile-bottom-nav,
 body.app-locked .mobile-quote-dock,
 body.app-locked .mobile-more-sheet,
-body.app-locked .toast {
+body.app-locked .toast,
+body.app-locked #zvOfflineBanner,
+body.app-locked .zv-status-banner {
   visibility: hidden !important;
   pointer-events: none !important;
 }
