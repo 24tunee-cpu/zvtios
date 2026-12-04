@@ -1,0 +1,72 @@
+# Codemagic — Capacitor iOS → TestFlight
+# Repo: 24tunee-cpu/zvtios
+#
+# Codemagic UI'da bir kez yapman gerekenler:
+# 1) Teams → Integrations → Developer Portal → App Store Connect API Key ekle
+#    (App Store Connect → Users and Access → Integrations → App Store Connect API)
+# 2) Bu key'i integration adı olarak aşağıya yaz (ör. "app_store")
+# 3) Code signing: automatic / App Store distribution + bundle id
+# 4) App Store Connect'te uygulama kaydı oluştur (bundle: com.zumrutvadi.teklifsihirbazi)
+# 5) APP_STORE_APP_ID'yi App Store Connect → App Information → Apple ID (sayı) ile doldur
+
+workflows:
+  ios-testflight:
+    name: iOS TestFlight
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    integrations:
+      # Codemagic'e kaydettiğin App Store Connect API key adını yaz:
+      app_store_connect: app_store
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.zumrutvadi.teklifsihirbazi
+      vars:
+        XCODE_WORKSPACE: ios/App/App.xcworkspace
+        XCODE_SCHEME: App
+        # App Store Connect → App → General → App Information → Apple ID (sayısal)
+        APP_STORE_APP_ID: "0000000000"
+      node: 20
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install npm dependencies
+        script: |
+          npm ci || npm install
+      - name: Sync Capacitor iOS (www → native)
+        script: |
+          npx cap sync ios
+      - name: CocoaPods install
+        script: |
+          cd ios/App
+          pod install
+      - name: Set up code signing
+        script: |
+          xcode-project use-profiles
+      - name: Increment build number
+        script: |
+          cd $CM_BUILD_DIR/ios/App
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APP_ID" || echo 0)
+          NEW=$((LATEST + 1))
+          agvtool new-version -all "$NEW"
+          echo "Build number → $NEW"
+      - name: Build IPA
+        script: |
+          xcode-project build-ipa \
+            --workspace "$XCODE_WORKSPACE" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - ios/App/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
+    publishing:
+      email:
+        recipients:
+          - kronigaz@gmail.com
+        notify:
+          success: true
+          failure: true
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false
