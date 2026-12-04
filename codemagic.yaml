@@ -60,12 +60,12 @@ workflows:
             echo "$CERTIFICATE_PRIVATE_KEYS" | tr -d '\r\n ' | base64 --decode > "$KEY_FILE"
           fi
           echo "Private key file ready ($(wc -c < "$KEY_FILE") bytes)"
-          # CLI @file: / @Env: bekler; ham path kabul etmez
+          # CLI key'i @file: ile okur (@Env: secret'larda çözülmeyebiliyor)
           export CERTIFICATE_PRIVATE_KEYS="$(cat "$KEY_FILE")"
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
             --create \
-            --certificate-key=@Env:CERTIFICATE_PRIVATE_KEYS
+            --certificate-key=@file:"$KEY_FILE"
       - name: Add certificates to keychain
         script: |
           keychain add-certificates
