@@ -426,6 +426,7 @@ function updateKdvButtonLabels() {
 }
 
 function showTab(name, evt) {
+  try {
   if (name === 'invoice') {
     showTab('dashboard', { target: document.querySelector('[data-tab="dashboard"]') });
     return;
@@ -462,7 +463,11 @@ function showTab(name, evt) {
       renderSystemScreen();
     }
   }
+  } catch (err) {
+    console.error('[showTab]', name, err);
+  }
 }
+window.showTab = showTab;
 
 function debounce(fn, wait = 220) {
   let t;

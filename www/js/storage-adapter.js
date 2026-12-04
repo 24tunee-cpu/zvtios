@@ -97,10 +97,25 @@
     return { list, updated: false, index: 0 };
   }
 
+  async function waitForNativeBridge(maxMs = 4000) {
+    if (!window.Capacitor) return false;
+    const start = Date.now();
+    while (Date.now() - start < maxMs) {
+      if (window.Capacitor?.Plugins?.Preferences) return true;
+      await new Promise((r) => setTimeout(r, 40));
+    }
+    return !!(window.Capacitor?.Plugins?.Preferences);
+  }
+
   async function ensureBoot() {
     if (ready) return;
     if (readyPromise) return readyPromise;
     readyPromise = (async () => {
+      try {
+        await waitForNativeBridge();
+      } catch (_) {
+        /* web / bridge yok — localStorage */
+      }
       memory[KEYS.quotes] = await loadKey(KEYS.quotes, []);
       memory[KEYS.customers] = await loadKey(KEYS.customers, []);
       memory[KEYS.expenses] = await loadKey(KEYS.expenses, []);
@@ -198,9 +213,10 @@
     }
     const Directory = { Cache: 'CACHE' };
     const safeName = sanitizePdfFilename(filename);
+    const b64 = String(pdfData || '').replace(/^data:application\/pdf;base64,/i, '');
     await Filesystem.writeFile({
       path: safeName,
-      data: pdfData,
+      data: b64,
       directory: Directory.Cache,
     });
     const uriResult = await Filesystem.getUri({ path: safeName, directory: Directory.Cache });

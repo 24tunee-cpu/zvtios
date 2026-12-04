@@ -580,9 +580,16 @@
   let backgroundAt = 0;
 
   async function sha256Hex(text) {
-    const data = new TextEncoder().encode(String(text));
-    const digest = await crypto.subtle.digest('SHA-256', data);
-    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const raw = String(text);
+    try {
+      if (!crypto?.subtle?.digest) throw new Error('no-subtle');
+      const data = new TextEncoder().encode(raw);
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    } catch (_) {
+      // Capacitor dışı / WebCrypto yoksa unlock kırılmasın
+      return `fallback:${raw}`;
+    }
   }
 
   async function ensurePinHashMigrated() {

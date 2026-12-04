@@ -36,13 +36,30 @@ workflows:
       - name: Install npm dependencies
         script: |
           npm ci || npm install
+      - name: Preflight web assets
+        script: |
+          set -e
+          test -f www/index.html
+          test -f www/js/renderer.js
+          test -f www/js/mobile-bridge.js
+          test -f www/js/storage-adapter.js
+          test -f www/css/mobile-tabs.css
+          test -f www/css/mobile.css
+          test -f www/css/mobile-fixes.css
+          test -f ios/App/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme
+          test -f capacitor.config.json
+          echo "Preflight OK"
       - name: Sync Capacitor iOS (www → native)
         script: |
+          set -e
           npx cap sync ios
+          test -f ios/App/App/public/index.html
+          test -f ios/App/App/public/css/mobile-tabs.css
+          echo "cap sync OK — public assets present"
       - name: CocoaPods install
         script: |
           cd ios/App
-          pod install
+          pod install --repo-update || pod install
       - name: Set up keychain
         script: |
           keychain initialize
@@ -109,5 +126,7 @@ workflows:
           failure: true
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        # IPA App Store Connect'e yüklenir; beta review submit build'i kırmızıya düşürmesin
+        # (TestFlight'ta build'i Internal/External gruba elle ekle)
+        submit_to_testflight: false
         submit_to_app_store: false
